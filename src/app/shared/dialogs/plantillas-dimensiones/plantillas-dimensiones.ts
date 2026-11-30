@@ -16,7 +16,7 @@ import { PlantillaDimensionDTO } from 'src/app/core/models/plantilla-dimension.m
   styleUrl: './plantillas-dimensiones.css',
 })
 export class PlantillasDimensiones {
-  public formService = inject(PlantillasDimensionesService);
+  public plantillasFormService = inject(PlantillasDimensionesService);
   public adminStore = inject(AdminStoreService);
   private confirmService = inject(ConfirmService);
 
@@ -31,7 +31,7 @@ export class PlantillasDimensiones {
     });
 
     if (confirmado) {
-      this.formService.delete(plantilla.id);
+      this.plantillasFormService.delete(plantilla.id);
     }
   }
 }
