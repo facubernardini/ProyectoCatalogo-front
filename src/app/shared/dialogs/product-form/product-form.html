@@ -330,19 +330,9 @@
                 @if (adminStore.catalogo()?.ofrece_correo_arg){
 
                     <section class="space-y-2 mt-6">
-                        <div class="flex items-center justify-between">
-                            <p class="text-[12px] text-gray-400 uppercase font-black tracking-widest">Tamaño de Envío</p>
-                            <span class="text-[10px] px-2 py-0.5 rounded-md font-bold transition-colors"
-                                [class.bg-brand-accent]="producto.plantilla_id"
-                                [class.text-white]="producto.plantilla_id"
-                                [class.bg-gray-100]="!producto.plantilla_id"
-                                [class.text-gray-500]="!producto.plantilla_id">
-                                {{ producto.plantilla_id ? 'Asignado' : 'Falta asignar' }}
-                            </span>
-                        </div>
+                        <p class="text-[12px] text-gray-400 uppercase font-black tracking-widest">Tamaño de Envío</p>
     
                         <div class="relative">
-                            <!-- BOTÓN PRINCIPAL DEL SELECTOR -->
                             <button type="button" 
                                     (click)="togglePlantillasDropdown($event)"
                                     [disabled]="adminStore.plantillasDimensiones().length === 0"
