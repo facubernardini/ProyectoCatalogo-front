@@ -31,7 +31,6 @@ import { ExploradorProductosService } from 'src/app/shared/services/explorador-p
 import { CartService } from 'src/app/shared/services/cart.service';
 import { ConfirmDialog } from "src/app/shared/dialogs/confirm-dialog/confirm-dialog";
 import { ActivatedRoute, Router } from '@angular/router';
-import { isDominioBase } from 'src/app/core/data/domains.data';
 import { ImageViewer } from "src/app/shared/dialogs/image-viewer/image-viewer";
 import { Indumentaria } from './indumentaria/indumentaria';
 import { HeroIndumentaria } from './indumentaria/hero-indumentaria/hero-indumentaria';
@@ -44,6 +43,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Checkout } from './checkout/checkout';
 import { obtenerSlugDesdeSubdominio } from 'src/app/shared/utils/obtener-subdominio.util';
 import { getContrastColor } from 'src/app/shared/utils/obtener-color-contraste.util';
+import { EmptyShop } from './empty-shop/empty-shop';
 
 @Component({
   selector: 'app-catalogo',
@@ -74,7 +74,8 @@ import { getContrastColor } from 'src/app/shared/utils/obtener-color-contraste.u
     ProductosIndumentaria,
     ProductoDetalle,
     GrillaProductos,
-    Checkout
+    Checkout,
+    EmptyShop
 ],
   templateUrl: './catalogo.html',
   styleUrl: './catalogo.css',
