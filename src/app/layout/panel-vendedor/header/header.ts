@@ -51,6 +51,7 @@ export class Header {
       else if (url.includes('/estadisticas')) this.tituloPagina.set('Estadísticas');
       else if (url.includes('/carga-inicial')) this.tituloPagina.set('Carga Inicial');
       else if (url.includes('/perfil')) this.tituloPagina.set('Mi Perfil');
+      else if (url.includes('/banners')) this.tituloPagina.set('Portadas y anuncios');
       else this.tituloPagina.set('Panel');
     }
   }

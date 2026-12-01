@@ -1,0 +1,93 @@
+@if (banners().length > 0) {
+  <section class="w-full select-none mb-5" 
+		aria-label="Portadas destacadas">
+    <!-- Contenedor del carrusel -->
+    <div
+      class="group relative w-full touch-pan-y overflow-hidden bg-gray-100 md:rounded-xl"
+      (touchstart)="onTouchStart($event)"
+      (touchmove)="onTouchMove($event)"
+      (touchend)="onTouchEnd($event)"
+      (touchcancel)="onTouchCancel()"
+    >
+      <!-- Pista deslizable -->
+      <div
+        class="flex will-change-transform"
+        [ngClass]="isDragging() ? 'transition-none' : 'transition-transform duration-500 ease-out'"
+        [style.transform]="'translateX(calc(-' + indiceActual() * 100 + '% + ' + dragOffsetPx() + 'px))'"
+      >
+        @for (banner of banners(); track banner.id; let i = $index) {
+          @let imgUrl = esDesktop() ? banner.imagen_desktop : banner.imagen_mobile;
+
+          <div
+            class="relative w-full shrink-0 overflow-hidden bg-gray-100"
+            [class.cursor-pointer]="!!banner.categoria_id"
+            (click)="abrirCategoriaDesdeBanner(banner)"
+          >
+            @if (!isImageLoaded(imgUrl)) {
+              <div class="absolute inset-0 animate-pulse bg-gray-200"></div>
+            }
+
+            <img
+              [src]="imgUrl"
+              [alt]="banner.titulo || 'Portada de la tienda'"
+              [attr.fetchpriority]="i === 0 ? 'high' : 'low'"
+              decoding="async"
+              draggable="false"
+              (load)="onImageLoad(imgUrl)"
+              (error)="onImageLoad(imgUrl)"
+              class="block aspect-4/5 max-h-135 w-full object-cover transition-opacity duration-300 md:aspect-12/5 md:max-h-none"
+              [class.opacity-0]="!isImageLoaded(imgUrl)"
+              [class.opacity-100]="isImageLoaded(imgUrl)"
+            />
+          </div>
+        }
+      </div>
+
+      <!-- Flechas de navegación (solo desktop: md en adelante) -->
+      @if (tieneMultiples()) {
+        <button
+          type="button"
+          (click)="anterior()"
+          aria-label="Portada anterior"
+          class="hidden md:flex absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/85 text-gray-900 shadow-sm backdrop-blur-xs transition-all hover:bg-white active:scale-95"
+        >
+          <app-icon name="chevron-left" classes="size-6 fill-current" />
+        </button>
+
+        <button
+          type="button"
+          (click)="siguiente()"
+          aria-label="Portada siguiente"
+          class="hidden md:flex absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-white/85 text-gray-900 shadow-sm backdrop-blur-xs transition-all hover:bg-white active:scale-95"
+        >
+          <app-icon name="chevron-right" classes="size-6 fill-current" />
+        </button>
+      }
+    </div>
+
+    <!-- Indicadores (círculos debajo del banner) -->
+    @if (tieneMultiples()) {
+      <div
+        class="my-3 flex items-center justify-center gap-2"
+        role="tablist"
+        aria-label="Indicadores de portadas"
+      >
+        @for (banner of banners(); track banner.id; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            [attr.aria-selected]="indiceActual() === i"
+            [attr.aria-label]="'Ir a portada ' + (i + 1)"
+            (click)="irA(i)"
+            class="h-2 rounded-full transition-all duration-300"
+            [ngClass]="
+              indiceActual() === i
+                ? 'w-5 bg-gray-900'
+                : 'w-2 bg-gray-300 hover:bg-gray-400'
+            "
+          ></button>
+        }
+      </div>
+    }
+  </section>
+}

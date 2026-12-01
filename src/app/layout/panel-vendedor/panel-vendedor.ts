@@ -22,10 +22,11 @@ import { filter, map } from 'rxjs';
 import { Icon } from "src/app/shared/components/icon";
 import { AuthService } from 'src/app/core/services-backend/auth.ServiceBackend';
 import { PlanesDialog } from 'src/app/shared/dialogs/planes-dialog/planes-dialog';
+import { BannersForm } from 'src/app/shared/dialogs/banners-form/banners-form';
 
 @Component({
   selector: 'app-panel-vendedor',
-  imports: [RouterOutlet, ProductForm, Toast, CategoryForm, ConfirmDialog, ProductPreview, CategoryDelete, CuponForm, CategoryPreview, LoadingSpinner, ProductImportPreview, PanelNavbar, Header, MenuPrincipal, PedidoPreview, PedidoForm, MenuLateralVendedor, Icon, PlanesDialog],
+  imports: [RouterOutlet, ProductForm, Toast, CategoryForm, ConfirmDialog, ProductPreview, CategoryDelete, CuponForm, CategoryPreview, LoadingSpinner, ProductImportPreview, PanelNavbar, Header, MenuPrincipal, PedidoPreview, PedidoForm, MenuLateralVendedor, Icon, PlanesDialog, BannersForm],
   templateUrl: './panel-vendedor.html',
   styleUrl: './panel-vendedor.css',
 })
@@ -80,6 +81,7 @@ export class PanelVendedor {
     if (url.includes('mis-cupones')) return 'Cupones de Descuento';
     if (url.includes('mis-categorias')) return 'Organización de Categorías';
     if (url.includes('carga-inicial')) return 'Importar productos desde Excel';
+    if (url.includes('banners')) return 'Portadas y anuncios';
     
     return 'Panel Vendedor';
   }

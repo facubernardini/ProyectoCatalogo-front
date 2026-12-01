@@ -42,6 +42,7 @@ import { GrillaProductos } from './indumentaria/grilla-productos/grilla-producto
 import { combineLatest } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { EmptyShop } from './empty-shop/empty-shop';
+import { BannersCarousel } from './banners-carousel/banners-carousel';
 
 @Component({
   selector: 'app-catalogo',
@@ -72,7 +73,8 @@ import { EmptyShop } from './empty-shop/empty-shop';
     ProductosIndumentaria,
     ProductoDetalle,
     GrillaProductos,
-    EmptyShop
+    EmptyShop,
+    BannersCarousel
 ],
   templateUrl: './catalogo.html',
   styleUrl: './catalogo.css',
