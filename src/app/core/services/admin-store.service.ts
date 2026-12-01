@@ -254,6 +254,17 @@ export class AdminStoreService {
     }
   }
 
+  refrescarBanners() {
+    const id = this.catalogoId();
+
+    if (id > 0) {
+      this.bannersService.getBannersAdmin(id).subscribe({
+        next: (bannersActualizados) => this.banners.set(bannersActualizados),
+        error: (err) => console.error('Error al refrescar banners', err)
+      });
+    }
+  }
+
   refrescarDatosBackoffice() {
     this.isLoading.set(true);
     forkJoin({
@@ -278,7 +289,6 @@ export class AdminStoreService {
 
   private registrarVisita(): void {
     if (typeof gtag === 'function') {
-      
       const hostname = window.location.hostname;
       const subdominio = hostname.split('.')[0];
 
@@ -287,6 +297,37 @@ export class AdminStoreService {
         origen: 'web'
       });
     }
+  }
+
+  // --- MÉTODOS PARA BANNERS ---
+
+  agregarBannerALista(nuevoBanner: BannerAdminDTO) {
+    this.banners.update(list => [...list, nuevoBanner].sort((a, b) => a.orden - b.orden));
+  }
+
+  updateBannerEnLista(bannerActualizado: BannerAdminDTO) {
+    this.banners.update(list =>
+      list
+        .map(b => (b.id === bannerActualizado.id ? bannerActualizado : b))
+        .sort((a, b) => a.orden - b.orden)
+    );
+  }
+
+  reordenarBannersEnLista(bannersOrdenados: BannerAdminDTO[]) {
+    this.banners.set(
+      bannersOrdenados.map((banner, index) => ({
+        ...banner,
+        orden: index
+      }))
+    );
+  }
+
+  eliminarBannerDeLista(bannerId: number) {
+    this.banners.update(list =>
+      list
+        .filter(b => b.id !== bannerId)
+        .map((banner, index) => ({ ...banner, orden: index }))
+    );
   }
 
   // --- MÉTODOS PARA PRODUCTOS ---
@@ -422,6 +463,13 @@ export class AdminStoreService {
 
       return listaLimpia.sort((a, b) => a.nombre.localeCompare(b.nombre));
     });
+
+    // Sincroniza el nombre de la categoría si algún banner la tiene vinculada
+    this.banners.update(banners =>
+      banners.map(b =>
+        b.categoria_id === editada.id ? { ...b, categoria_nombre: editada.nombre } : b
+      )
+    );
   }
 
   eliminarCategoriaDeLista(id: number) {
@@ -446,6 +494,13 @@ export class AdminStoreService {
 
       return nuevaLista.sort((a, b) => a.nombre.localeCompare(b.nombre));
     });
+
+    // Limpia la referencia de categoría en los banners locales (refleja el onDelete: SetNull del backend)
+    this.banners.update(banners =>
+      banners.map(b =>
+        b.categoria_id === id ? { ...b, categoria_id: null, categoria_nombre: null } : b
+      )
+    );
   }
 
   // --- MÉTODOS PARA GESTIÓN DE CUPONES ---
