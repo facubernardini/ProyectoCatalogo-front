@@ -292,10 +292,15 @@ export class CategoryProductsView implements OnDestroy {
     this.searchSubject.next('');
   }
 
-  volverAlMenu() {
+  volverAlMenu(): void {
+    const debeVolverAlMenu = this.categoryViewService.abrirMenuAlCerrar();
+
     this.limpiarBusqueda();
     this.categoryViewService.close();
-    this.menuService.open();
+
+    if (debeVolverAlMenu) {
+      this.menuService.open();
+    }
   }
   
   getPrecioDesde(presentaciones: Presentacion[]): number {

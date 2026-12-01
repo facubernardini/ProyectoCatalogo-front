@@ -10,6 +10,7 @@
             @else {
                 <!-- Vista HOME -->
                 @if (vistaActual() === 'home') {
+                    <app-banners-carousel/>
                     <app-hero-indumentaria />
                     <app-productos-indumentaria />
                 }
@@ -40,12 +41,13 @@
                 @else {
                     <div class="flex-1 w-full flex items-start gap-4 py-3 sm:px-2 lg:px-4">
                 
-                        <aside class="w-70 max-w-[18%] shrink-0 sticky top-28 overflow-y-auto">
-                            <app-menu-lateral-desktop/>
+                        <aside class="w-[16%] min-w-52 shrink-0 sticky top-28 overflow-y-auto">
+                            <app-menu-lateral-desktop />
                         </aside>
                         
                         <main class="flex-1 min-w-0 flex flex-col self-stretch">
                             @if (exploradorProductosService.vistaActual() === 'home') {
+                                <app-banners-carousel/>
                                 <app-carousel-destacados-desktop/>
                                 <app-carousel-ofertas-desktop/>
                                 <app-lista-productos-desktop/>
@@ -82,6 +84,7 @@
                     <main class="flex-1 flex flex-col w-full">
                         <app-banner-info/>
                         <app-search-nav class="contents" />
+                        <app-banners-carousel/>
                         <app-carousel-destacados/>
                         <app-carousel-ofertas/>
                         <app-lista-productos/>
