@@ -278,7 +278,7 @@ export class Carrito {
         envio_a_coordinar: quedoACoordinar,
         costo_envio: costoEnvioFinal,
         metodo_pago: String(metodoPago),
-        cupon_codigo: cupon ? cupon.codigo : null,
+        cupon_codigo: (cupon && this.cartService.discountAmount() > 0) ? cupon.codigo : null,
         productos: items.map(item => ({
           producto_id: item.productoId,
           presentacion_id: item.presentacionId,
@@ -335,7 +335,7 @@ export class Carrito {
     mensaje += `🧾 *Resumen de cuenta*\n`;
     mensaje += `🛍️ Productos: *$${this.cartService.subtotalPrice().toLocaleString('es-AR')}*\n`;
 
-    if (cupon) {
+    if (cupon && this.cartService.discountAmount() > 0) {
       mensaje += `🎟️ Cupón (${cupon.codigo}): *-$${this.cartService.discountAmount().toLocaleString('es-AR')}*\n`;
     }
 
