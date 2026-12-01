@@ -118,6 +118,12 @@
                                                 Sin vencimiento
                                             }
                                         </span>
+                                        <span class="text-[10px] flex items-center gap-1 font-medium"
+                                              [class.text-emerald-600]="cupon.aplica_en_ofertas"
+                                              [class.text-gray-400]="!cupon.aplica_en_ofertas">
+                                            <app-icon [name]="cupon.aplica_en_ofertas ? 'check' : 'info'" classes="size-3 fill-current shrink-0" />
+                                            {{ cupon.aplica_en_ofertas ? 'Aplica en productos en oferta' : 'No aplica en ofertas' }}
+                                        </span>
                                     </div>
                                 </div>
     
