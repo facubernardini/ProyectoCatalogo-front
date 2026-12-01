@@ -44,6 +44,7 @@ import { Checkout } from './checkout/checkout';
 import { obtenerSlugDesdeSubdominio } from 'src/app/shared/utils/obtener-subdominio.util';
 import { getContrastColor } from 'src/app/shared/utils/obtener-color-contraste.util';
 import { EmptyShop } from './empty-shop/empty-shop';
+import { BannersCarousel } from './banners-carousel/banners-carousel';
 
 @Component({
   selector: 'app-catalogo',
@@ -75,7 +76,8 @@ import { EmptyShop } from './empty-shop/empty-shop';
     ProductoDetalle,
     GrillaProductos,
     Checkout,
-    EmptyShop
+    EmptyShop,
+    BannersCarousel
 ],
   templateUrl: './catalogo.html',
   styleUrl: './catalogo.css',

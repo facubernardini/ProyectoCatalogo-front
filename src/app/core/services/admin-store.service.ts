@@ -27,8 +27,12 @@ import { RUBROS } from "src/app/shared/constants/rubros.constants";
 import { TipoPlanEnum } from "src/app/shared/enums/tipo-plan.enum";
 import { PlantillasDimensionesServiceBackend } from "../services-backend/plantillas-dimensiones.ServiceBackend";
 import { PlantillaDimensionDTO } from "../models/plantilla-dimension.model";
+import { BannersServiceBackend } from "../services-backend/banners.service.backend";
+import { BannerAdminDTO } from "../models/banner.model";
 
 declare var gtag: Function;
+
+const MAX_BANNERS_POR_CATALOGO = 6;
 
 @Injectable({ providedIn: 'root' })
 export class AdminStoreService {
@@ -45,14 +49,20 @@ export class AdminStoreService {
   private pedidosService = inject(PedidosServiceBackend);
   private estadisticasService = inject(EstadisticasServiceBackend);
   private plantillasDimensionesBackend = inject(PlantillasDimensionesServiceBackend);
+  private bannersService = inject(BannersServiceBackend);
 
   // PUBLIC & SELLER
   catalogo = signal<Catalogo | null>(null);
   categorias = signal<CategoriaVendedor[]>([]);
   productos = signal<Producto[]>([]);
 
+  // PUBLIC (viajan incrustados en CatalogoDTO)
+  bannersPublicos = computed(() => this.catalogo()?.banners ?? []);
+
   // ONLY SELLER
   vendedor = computed(() => this.authService.vendedorActual());
+  banners = signal<BannerAdminDTO[]>([]);
+  puedeAgregarBanner = computed(() => this.banners().length < MAX_BANNERS_POR_CATALOGO);
   cupones = signal<Cupon[]>([]);
   mediosPago = signal<MedioPago[]>([]);
   tags = signal<Tag[]>([]);
@@ -115,12 +125,8 @@ export class AdminStoreService {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        // Vendedor inactivo o catalogo pausado
-        if (err.status === 403) {
+        if (err.status === 403 || err.status === 404) {
           this.router.navigate(['/not-found']);
-        } else if (err.status === 404) {
-          // La tienda no existe
-          this.router.navigate(['/not-found']); 
         }
       }
     });
@@ -148,16 +154,18 @@ export class AdminStoreService {
       catalogo: this.catalogoService.getCatalogoById(catalogoId),
       productos: this.productoService.getProductosByCatalogo(catalogoId),
       categorias: this.categoriaService.getCategoriasByCatalogo(catalogoId),
+      banners: this.bannersService.getBannersAdmin(catalogoId),
       mediosPago: this.mediosPagoService.getMediosDePago(),
       tags: this.tagsService.getTagsByCatalogo(catalogoId),
       cupones: esBasico ? of([]) : this.cuponService.getCuponesByCatalogo(catalogoId),
       pedidosActivos: esBasico ? of([]) : this.pedidosService.obtenerPedidosActivos(),
       plantillas: this.plantillasDimensionesBackend.getPlantillasByCatalogo(catalogoId),
     }).subscribe({
-      next: ({ catalogo, productos, categorias, mediosPago, tags, cupones, pedidosActivos, plantillas }) => {
+      next: ({ catalogo, productos, categorias, banners, mediosPago, tags, cupones, pedidosActivos, plantillas }) => {
         this.catalogo.set(catalogo);
         this.productos.set(productos);
         this.categorias.set(categorias);
+        this.banners.set(banners);
         this.cupones.set(cupones);
         this.mediosPago.set(mediosPago);
         this.tags.set(tags);
