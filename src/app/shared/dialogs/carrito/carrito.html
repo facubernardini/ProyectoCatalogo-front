@@ -373,6 +373,15 @@
                                             <app-icon name="trash" classes="size-5 fill-current" />
                                         </button>
                                     </div>
+
+                                    @if (cartService.mensajeProductosExcluidosCupon(); as avisoOferta) {
+                                        <div class="mt-2 p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2 animate-in fade-in duration-200">
+                                            <app-icon name="info" classes="size-4 text-amber-500 fill-current shrink-0 mt-0.5" />
+                                            <p class="text-[11px] text-amber-700 font-medium leading-snug">
+                                                {{ avisoOferta }}
+                                            </p>
+                                        </div>
+                                    }
                                 }
                             }
                         </div>
@@ -416,7 +425,7 @@
                 }
 
                 <div class="space-y-3 mb-1.5 px-1">
-                    @if (cartService.deliveryMethod() === metodoEntrega.ENVIO_LOCAL || cartService.appliedCupon() || cartService.cashDiscountAmount() > 0) {
+                    @if (cartService.deliveryMethod() === metodoEntrega.ENVIO_LOCAL || cartService.discountAmount() > 0 || cartService.cashDiscountAmount() > 0) {
                         <div class="flex items-center gap-2 text-sm animate-in fade-in duration-300">
                             <span class="text-gray-500 font-semibold whitespace-nowrap">Subtotal</span>
                             <div class="flex-1 border-b-2 border-dotted border-gray-200"></div>
