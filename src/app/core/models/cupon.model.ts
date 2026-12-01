@@ -3,6 +3,7 @@ export interface CuponVerificado {
     codigo: string,
     descuento: number;
     es_porcentaje: boolean;
+    aplica_en_ofertas: boolean;
     tope_descuento: number;
     mensaje: string;
 }
@@ -12,6 +13,7 @@ export interface Cupon {
     codigo_cupon: string;
     descuento: number;
     es_porcentaje: boolean;
+    aplica_en_ofertas: boolean;
     tope_descuento: number | null; 
     fecha_expiracion: string | null; 
     usos_actuales: number;

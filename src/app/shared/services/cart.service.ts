@@ -39,28 +39,55 @@ export class CartService {
     this.cartItems().reduce((acc, item) => acc + (item.precio * item.cantidad), 0)
   );
 
+  subtotalElegibleCupon = computed(() => {
+    const cupon = this.appliedCupon();
+    if (!cupon || cupon.aplica_en_ofertas) {
+      return this.subtotalPrice();
+    }
+
+    return this.cartItems()
+      .filter((item) => item.precio >= item.precio_base)
+      .reduce((acc, item) => acc + item.precio * item.cantidad, 0);
+  });
+
   discountAmount = computed(() => {
     const cupon = this.appliedCupon();
-    const subtotal = this.subtotalPrice();
+    if (!cupon) return 0;
 
-    if (!cupon || subtotal === 0) return 0;
-
-    if (cupon.es_porcentaje) {
-      const baseDiscount = subtotal * (Number(cupon.descuento) / 100);
-      return cupon.tope_descuento 
-        ? Math.min(baseDiscount, Number(cupon.tope_descuento)) 
-        : baseDiscount;
-    }
-    return Number(cupon.descuento);
+    return this.calcularDescuentoSobreMonto(cupon, this.subtotalElegibleCupon());
   });
 
   isDiscountCapped = computed(() => {
     const cupon = this.appliedCupon();
-    const subtotal = this.subtotalPrice();
-    if (!cupon || !cupon.es_porcentaje || !cupon.tope_descuento) return false;
+    const baseElegible = this.subtotalElegibleCupon();
+    if (!cupon || !cupon.es_porcentaje || !cupon.tope_descuento || baseElegible === 0) return false;
 
-    const theoreticalDiscount = subtotal * (Number(cupon.descuento) / 100);
+    const theoreticalDiscount = baseElegible * (Number(cupon.descuento) / 100);
     return theoreticalDiscount >= Number(cupon.tope_descuento);
+  });
+
+  mensajeProductosExcluidosCupon = computed<string | null>(() => {
+    const cupon = this.appliedCupon();
+    if (!cupon || cupon.aplica_en_ofertas) return null;
+
+    const itemsEnOferta = this.cartItems().filter((item) => item.precio < item.precio_base);
+    if (itemsEnOferta.length === 0) return null;
+
+    const descuentoReal = this.discountAmount();
+    const descuentoPotencial = this.calcularDescuentoSobreMonto(cupon, this.subtotalPrice());
+
+    if (descuentoReal >= descuentoPotencial) return null;
+
+    const etiquetasUnicas = [
+      ...new Set(
+        itemsEnOferta.map((i) => (i.unidad ? `${i.nombre} (${i.unidad})` : i.nombre))
+      ),
+    ];
+
+    if (etiquetasUnicas.length === 1) {
+      return `El cupón no aplica al producto "${etiquetasUnicas[0]}" porque ya tiene un descuento asociado.`;
+    }
+    return `El cupón no aplica a los productos ${etiquetasUnicas.map((n) => `"${n}"`).join(', ')} porque ya tienen un descuento asociado.`;
   });
 
   priceAfterCoupon = computed(() => {
@@ -224,6 +251,19 @@ export class CartService {
     return item ? item.cantidad : 0;
   }
 
+  private calcularDescuentoSobreMonto(cupon: CuponVerificado, monto: number): number {
+    if (monto <= 0) return 0;
+
+    if (cupon.es_porcentaje) {
+      const baseDiscount = monto * (Number(cupon.descuento) / 100);
+      return cupon.tope_descuento
+        ? Math.min(baseDiscount, Number(cupon.tope_descuento))
+        : baseDiscount;
+    }
+
+    return Math.min(Number(cupon.descuento), monto);
+  }
+
   agregarProducto(producto: Producto, pres: Presentacion, cantidadAgregada: number = 1) {
     const precioEfectivo = pres.precio_descuento ?? pres.precio;
 
@@ -319,7 +359,11 @@ export class CartService {
     this.cuponServiceBackend.verificarCupon(codigo, catalogoId).subscribe({
       next: (res) => {
         this.appliedCupon.set(res);
-        this.toastService.show(res.mensaje, 'success');
+        if (this.discountAmount() === 0 && !res.aplica_en_ofertas) {
+          this.toastService.show('Este cupón no aplica a productos en oferta', 'info');
+        } else {
+          this.toastService.show(res.mensaje, 'success');
+        }
         this.loadingCupon.set(false);
       },
       error: (err) => {

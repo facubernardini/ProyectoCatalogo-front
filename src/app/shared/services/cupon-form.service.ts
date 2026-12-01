@@ -9,7 +9,6 @@ export class CuponFormService {
   private toastService = inject(ToastService);
 
   isOpen = signal(false);
-  
   editingCupon = signal<Cupon | null>(null);
 
   formData = signal({
@@ -19,7 +18,8 @@ export class CuponFormService {
     tiene_tope: false,
     tope_descuento: null as number | null,
     tiene_vencimiento: false,
-    fecha_expiracion: '' as string | null
+    fecha_expiracion: '' as string | null,
+    aplica_en_ofertas: false
   });
 
   openCreate() {
@@ -36,7 +36,6 @@ export class CuponFormService {
     if (cupon.fecha_expiracion) {
         const d = new Date(cupon.fecha_expiracion);
         if (!isNaN(d.getTime())) {
-          // Extraemos el año, mes y día en la hora LOCAL del usuario
           const year = d.getFullYear();
           const month = String(d.getMonth() + 1).padStart(2, '0');
           const day = String(d.getDate()).padStart(2, '0');
@@ -52,7 +51,8 @@ export class CuponFormService {
       tiene_tope: cupon.tope_descuento !== null && cupon.tope_descuento > 0,
       tope_descuento: cupon.tope_descuento ? Number(cupon.tope_descuento) : null,
       tiene_vencimiento: !!fechaFormat,
-      fecha_expiracion: fechaFormat
+      fecha_expiracion: fechaFormat,
+      aplica_en_ofertas: cupon.aplica_en_ofertas ?? false
     });
 
     this.isOpen.set(true);
@@ -74,7 +74,8 @@ export class CuponFormService {
       tiene_tope: false,
       tope_descuento: null,
       tiene_vencimiento: false,
-      fecha_expiracion: ''
+      fecha_expiracion: '',
+      aplica_en_ofertas: false
     });
   }
 
@@ -104,7 +105,8 @@ export class CuponFormService {
       es_porcentaje: data.es_porcentaje,
       descuento: data.descuento,
       tope_descuento: (data.es_porcentaje && data.tiene_tope) ? data.tope_descuento : null,
-      fecha_expiracion: fechaFinal // Usamos la variable que calculamos arriba
+      fecha_expiracion: fechaFinal,
+      aplica_en_ofertas: data.aplica_en_ofertas
     };
 
     this.cuponManager.guardar(payload, this.editingCupon());

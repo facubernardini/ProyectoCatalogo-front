@@ -87,7 +87,7 @@
                         <label class="flex items-center justify-between cursor-pointer group">
                             <div>
                                 <p class="text-xs font-bold text-brand-text">Límite máximo de descuento</p>
-                                <p class="text-[10px] text-gray-400 mt-0.5">Tope en pesos (Ej: Máx $5000)</p>
+                                <p class="text-[11px] text-gray-500 mt-0.5">Tope en pesos (Ej: Máx $5000)</p>
                             </div>
                             <input type="checkbox" [(ngModel)]="formService.formData().tiene_tope" class="sr-only peer">
                             <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-accent relative"></div>
@@ -108,7 +108,7 @@
                     <label class="flex items-center justify-between cursor-pointer group">
                         <div>
                             <p class="text-xs font-bold text-brand-text">Fecha de vencimiento</p>
-                            <p class="text-[10px] text-gray-400 mt-0.5">¿Cuándo caduca este cupón?</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5">¿Cuándo caduca este cupón?</p>
                         </div>
                         <input type="checkbox" [(ngModel)]="formService.formData().tiene_vencimiento" class="sr-only peer">
                         <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-accent relative"></div>
@@ -126,6 +126,19 @@
                             }
                         </div>
                     }
+                </div>
+
+                <div class="p-4 bg-gray-50 border border-gray-100 rounded-2xl">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer group">
+                        <div>
+                            <p class="text-xs font-bold text-brand-text">Aplicar en productos en oferta</p>
+                            <p class="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                                Si está desactivado, el descuento <b>no se aplica</b> en productos con precio de oferta.
+                            </p>
+                        </div>
+                        <input type="checkbox" [(ngModel)]="formService.formData().aplica_en_ofertas" class="sr-only peer">
+                        <div class="shrink-0 w-11 h-6 bg-gray-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-accent relative"></div>
+                    </label>
                 </div>
 
             </div>
