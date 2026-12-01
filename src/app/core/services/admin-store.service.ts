@@ -25,8 +25,12 @@ import { SuscripcionEstado } from "src/app/shared/enums/suscripcion.enum";
 import { AuthService } from "../services-backend/auth.ServiceBackend";
 import { RUBROS } from "src/app/shared/constants/rubros.constants";
 import { TipoPlanEnum } from "src/app/shared/enums/tipo-plan.enum";
+import { BannersServiceBackend } from "../services-backend/banners.service.backend";
+import { BannerAdminDTO } from "../models/banner.model";
 
 declare var gtag: Function;
+
+const MAX_BANNERS_POR_CATALOGO = 6;
 
 @Injectable({ providedIn: 'root' })
 export class AdminStoreService {
@@ -42,14 +46,20 @@ export class AdminStoreService {
   private tagsService = inject(TagService);
   private pedidosService = inject(PedidosServiceBackend);
   private estadisticasService = inject(EstadisticasServiceBackend);
+  private bannersService = inject(BannersServiceBackend);
 
   // PUBLIC & SELLER
   catalogo = signal<Catalogo | null>(null);
   categorias = signal<CategoriaVendedor[]>([]);
   productos = signal<Producto[]>([]);
 
+  // PUBLIC (viajan incrustados en CatalogoDTO)
+  bannersPublicos = computed(() => this.catalogo()?.banners ?? []);
+
   // ONLY SELLER
   vendedor = computed(() => this.authService.vendedorActual());
+  banners = signal<BannerAdminDTO[]>([]);
+  puedeAgregarBanner = computed(() => this.banners().length < MAX_BANNERS_POR_CATALOGO);
   cupones = signal<Cupon[]>([]);
   mediosPago = signal<MedioPago[]>([]);
   tags = signal<Tag[]>([]);
@@ -111,12 +121,8 @@ export class AdminStoreService {
       },
       error: (err: HttpErrorResponse) => {
         this.isLoading.set(false);
-        // Vendedor inactivo o catalogo pausado
-        if (err.status === 403) {
+        if (err.status === 403 || err.status === 404) {
           this.router.navigate(['/not-found']);
-        } else if (err.status === 404) {
-          // La tienda no existe
-          this.router.navigate(['/not-found']); 
         }
       }
     });
@@ -129,15 +135,17 @@ export class AdminStoreService {
       catalogo: this.catalogoService.getCatalogoById(catalogoId),
       productos: this.productoService.getProductosByCatalogo(catalogoId),
       categorias: this.categoriaService.getCategoriasByCatalogo(catalogoId),
+      banners: this.bannersService.getBannersAdmin(catalogoId),
       mediosPago: this.mediosPagoService.getMediosDePago(),
       tags: this.tagsService.getTagsByCatalogo(catalogoId),
       cupones: esBasico ? of([]) : this.cuponService.getCuponesByCatalogo(catalogoId),
       pedidosActivos: esBasico ? of([]) : this.pedidosService.obtenerPedidosActivos(),
     }).subscribe({
-      next: ({ catalogo, productos, categorias, mediosPago, tags, cupones, pedidosActivos }) => {
+      next: ({ catalogo, productos, categorias, banners, mediosPago, tags, cupones, pedidosActivos }) => {
         this.catalogo.set(catalogo);
         this.productos.set(productos);
         this.categorias.set(categorias);
+        this.banners.set(banners);
         this.cupones.set(cupones);
         this.mediosPago.set(mediosPago);
         this.tags.set(tags);
@@ -225,6 +233,17 @@ export class AdminStoreService {
     }
   }
 
+  refrescarBanners() {
+    const id = this.catalogoId();
+
+    if (id > 0) {
+      this.bannersService.getBannersAdmin(id).subscribe({
+        next: (bannersActualizados) => this.banners.set(bannersActualizados),
+        error: (err) => console.error('Error al refrescar banners', err)
+      });
+    }
+  }
+
   refrescarDatosBackoffice() {
     this.isLoading.set(true);
     forkJoin({
@@ -249,7 +268,6 @@ export class AdminStoreService {
 
   private registrarVisita(): void {
     if (typeof gtag === 'function') {
-      
       const hostname = window.location.hostname;
       const subdominio = hostname.split('.')[0];
 
@@ -258,6 +276,37 @@ export class AdminStoreService {
         origen: 'web'
       });
     }
+  }
+
+  // --- MÉTODOS PARA BANNERS ---
+
+  agregarBannerALista(nuevoBanner: BannerAdminDTO) {
+    this.banners.update(list => [...list, nuevoBanner].sort((a, b) => a.orden - b.orden));
+  }
+
+  updateBannerEnLista(bannerActualizado: BannerAdminDTO) {
+    this.banners.update(list =>
+      list
+        .map(b => (b.id === bannerActualizado.id ? bannerActualizado : b))
+        .sort((a, b) => a.orden - b.orden)
+    );
+  }
+
+  reordenarBannersEnLista(bannersOrdenados: BannerAdminDTO[]) {
+    this.banners.set(
+      bannersOrdenados.map((banner, index) => ({
+        ...banner,
+        orden: index
+      }))
+    );
+  }
+
+  eliminarBannerDeLista(bannerId: number) {
+    this.banners.update(list =>
+      list
+        .filter(b => b.id !== bannerId)
+        .map((banner, index) => ({ ...banner, orden: index }))
+    );
   }
 
   // --- MÉTODOS PARA PRODUCTOS ---
@@ -393,6 +442,13 @@ export class AdminStoreService {
 
       return listaLimpia.sort((a, b) => a.nombre.localeCompare(b.nombre));
     });
+
+    // Sincroniza el nombre de la categoría si algún banner la tiene vinculada
+    this.banners.update(banners =>
+      banners.map(b =>
+        b.categoria_id === editada.id ? { ...b, categoria_nombre: editada.nombre } : b
+      )
+    );
   }
 
   eliminarCategoriaDeLista(id: number) {
@@ -417,6 +473,13 @@ export class AdminStoreService {
 
       return nuevaLista.sort((a, b) => a.nombre.localeCompare(b.nombre));
     });
+
+    // Limpia la referencia de categoría en los banners locales (refleja el onDelete: SetNull del backend)
+    this.banners.update(banners =>
+      banners.map(b =>
+        b.categoria_id === id ? { ...b, categoria_id: null, categoria_nombre: null } : b
+      )
+    );
   }
 
   // --- MÉTODOS PARA GESTIÓN DE CUPONES ---
