@@ -25,6 +25,7 @@ import { MisPedidos } from './layout/panel-vendedor/mis-pedidos/mis-pedidos';
 import { Estadisticas } from './layout/panel-vendedor/estadisticas/estadisticas';
 import { TerminosYCondiciones } from './layout/home/terminos-y-condiciones/terminos-y-condiciones';
 import { PlanesDetalle } from './layout/home/planes-detalle/planes-detalle';
+import { Banners } from './layout/panel-vendedor/banners/banners';
 
 export function subdominioMatcher(url: UrlSegment[]): UrlMatchResult | null {
     const host = window.location.hostname;
@@ -66,6 +67,7 @@ export const routes: Routes = [
             { path: 'mi-tienda', component: MiTienda },
             { path: 'estadisticas', component: Estadisticas },
             { path: 'perfil', component: Perfil },
+            { path: 'banners', component: Banners },
         ]
     },
     { 

@@ -1,4 +1,5 @@
 import { TipoPlanEnum } from "src/app/shared/enums/tipo-plan.enum";
+import { BannerPublicoDTO } from "./banner.model";
 
 export enum TemaCatalogo {
   MIDNIGHT = 'MIDNIGHT',
@@ -76,6 +77,7 @@ export interface Catalogo {
   permitir_ventas_sin_stock: boolean;
   
   medios_pago: MedioPago[];
+  banners: BannerPublicoDTO[];
 
   plan_vendedor: TipoPlanEnum | null;
 }

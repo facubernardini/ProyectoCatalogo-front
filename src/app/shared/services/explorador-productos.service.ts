@@ -134,28 +134,38 @@ export class ExploradorProductosService {
     }
     this.terminoBusqueda.set(termino);
     this.vistaActual.set('busqueda');
+    this.subirScroll();
   }
 
   verCategoria(data: CategoriaViewData) {
     this.categoriaSeleccionada.set(data);
     this.vistaActual.set('categoria');
+    this.subirScroll();
   }
 
   verDestacados() {
     this.terminoBusqueda.set('');
     this.categoriaSeleccionada.set(null); 
     this.vistaActual.set('destacados');
+    this.subirScroll();
   }
 
   verTodasLasOfertas() {
     this.terminoBusqueda.set('');
     this.categoriaSeleccionada.set(null); 
     this.vistaActual.set('ofertas');
+    this.subirScroll();
   }
 
   limpiarVista() {
     this.terminoBusqueda.set('');
     this.categoriaSeleccionada.set(null);
     this.vistaActual.set('home');
+  }
+
+  private subirScroll(): void {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 }
