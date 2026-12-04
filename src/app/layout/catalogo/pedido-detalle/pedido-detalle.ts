@@ -10,10 +10,11 @@ import { DeliveredType } from 'src/app/shared/enums/correo-argentino.enum';
 import { MetodoEntrega } from 'src/app/shared/enums/metodo-entrega.enum';
 import { getContrastColor } from 'src/app/shared/utils/obtener-color-contraste.util';
 import { obtenerSlugDesdeSubdominio } from 'src/app/shared/utils/obtener-subdominio.util';
+import { DetallePedidoSkeleton } from 'src/app/shared/components/detalle-pedido-skeleton/detalle-pedido-skeleton';
 
 @Component({
   selector: 'app-pedido-detalle',
-  imports: [CommonModule],
+  imports: [CommonModule, DetallePedidoSkeleton],
   templateUrl: './pedido-detalle.html',
   styleUrl: './pedido-detalle.css',
 })
@@ -86,27 +87,26 @@ export class PedidoDetalle implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    if (!this.catalogo()) {
-      const slug = obtenerSlugDesdeSubdominio();
-      if (slug) {
-        this.adminStore.cargarSoloCatalogo(slug);
-      }
-    }
-
+    const slug = obtenerSlugDesdeSubdominio();
     const id = this.route.snapshot.paramMap.get('id');
-    if (!id) {
+
+    if (!slug || !id) {
       this.error.set('Pedido inválido.');
       this.cargando.set(false);
       return;
     }
 
-    this.pedidosBackend.obtenerPedidoPublico(id).subscribe({
+    if (!this.catalogo() || this.catalogo()?.slug !== slug) {
+      this.adminStore.cargarSoloCatalogo(slug);
+    }
+
+    this.pedidosBackend.obtenerPedidoPublico(slug, id).subscribe({
       next: (data) => {
         this.pedido.set(data);
         this.cargando.set(false);
       },
       error: (err) => {
-        this.error.set(err.error?.error || 'No encontramos este pedido.');
+        this.error.set(err.error?.error || 'No encontramos este pedido en esta tienda.');
         this.cargando.set(false);
       },
     });

@@ -9,7 +9,6 @@ import { ProductPreview } from "@shared/dialogs/product-preview/product-preview"
 import { CategoryDelete } from "@shared/dialogs/category-delete/category-delete";
 import { CuponForm } from "@shared/dialogs/cupon-form/cupon-form";
 import { CategoryPreview } from "@shared/dialogs/category-preview/category-preview";
-import { LoadingSpinner } from "@shared/components/loading-spinner/loading-spinner";
 import { ProductImportPreview } from "src/app/shared/dialogs/product-import-preview/product-import-preview";
 import { PanelNavbar } from "./navbar/navbar";
 import { Header } from "./header/header";
@@ -24,10 +23,11 @@ import { PlanesDialog } from 'src/app/shared/dialogs/planes-dialog/planes-dialog
 import { PlantillasDimensiones } from 'src/app/shared/dialogs/plantillas-dimensiones/plantillas-dimensiones';
 import { HeaderDesktop } from './header-desktop/header-desktop';
 import { BannersForm } from 'src/app/shared/dialogs/banners-form/banners-form';
+import { PanelVendedorSkeleton } from 'src/app/shared/components/panel-vendedor-skeleton/panel-vendedor-skeleton';
 
 @Component({
   selector: 'app-panel-vendedor',
-  imports: [RouterOutlet, ProductForm, Toast, CategoryForm, ConfirmDialog, ProductPreview, CategoryDelete, CuponForm, CategoryPreview, LoadingSpinner, ProductImportPreview, PanelNavbar, Header, MenuPrincipal, PedidoPreview, PedidoForm, MenuLateralVendedor, PlanesDialog, PlantillasDimensiones, HeaderDesktop, BannersForm],
+  imports: [RouterOutlet, ProductForm, Toast, CategoryForm, ConfirmDialog, ProductPreview, CategoryDelete, CuponForm, CategoryPreview, ProductImportPreview, PanelNavbar, Header, MenuPrincipal, PedidoPreview, PedidoForm, MenuLateralVendedor, PlanesDialog, PlantillasDimensiones, HeaderDesktop, BannersForm, PanelVendedorSkeleton],
   templateUrl: './panel-vendedor.html',
   styleUrl: './panel-vendedor.css',
 })

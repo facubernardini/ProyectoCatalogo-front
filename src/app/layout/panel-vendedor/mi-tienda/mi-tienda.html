@@ -284,8 +284,9 @@
                     icon="delivery" 
                     [loading]="loading()"
                     [deshabilitarGuardar]="
+                        cargandoCa() ||
                         (cat.ofrece_envio && !cat.envio_a_coordinar && ((cat.costo_envio ?? 0) <= 0)) ||
-                        (cat.ofrece_correo_arg && (!cat.cp_origen || !cat.ca_customer_id))
+                        (cat.ofrece_correo_arg && ((cat.cp_origen?.length ?? 0) !== 4 || !cat.ca_customer_id))
                     "
                     (onSave)="guardarCambios(sectionEnvios)"
                     (onCancel)="resetearValores()">
@@ -402,8 +403,7 @@
                     <!-- ========================================== -->
                     <!-- NUEVO: SECCIÓN CORREO ARGENTINO            -->
                     <!-- ========================================== -->
-                    <section class="pt-6 mt-6 border-t border-gray-100 space-y-4">
-                        
+                    <section class="pt-4 mt-4 border-t border-gray-100 space-y-4"> 
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div>
                                 <h3 class="text-sm font-bold text-brand-text flex items-center gap-2">
@@ -423,81 +423,115 @@
                         </div>
 
                         @if (cat.ofrece_correo_arg) {
-                            <div class="animate-in fade-in slide-in-from-top-2 duration-300">
-                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    
-                                    <!-- CP Origen -->
-                                    <div>
-                                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1"
-                                            [class.text-red-500]="!cat.cp_origen">
-                                            Código Postal de Origen (Requerido)
-                                        </label>
-                                        <div class="flex items-center mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-2xl focus-within:border-brand-accent focus-within:bg-white transition-all overflow-hidden"
-                                            [class.!border-red-500]="!cat.cp_origen">
-                                            <span class="pl-4 py-2 text-sm font-bold text-gray-400 select-none">📍</span>
-                                            <input type="text" 
-                                                [(ngModel)]="cat.cp_origen" 
-                                                placeholder="Ej: 8000" 
-                                                class="w-full bg-transparent border-none py-2 pr-4 pl-2 outline-none text-brand-text font-medium focus:ring-0">
-                                        </div>
-                                    </div>
-
-                                    <!-- Customer ID -->
-                                    <div>
-                                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1"
-                                            [class.text-red-500]="!cat.ca_customer_id">
-                                            ID de Cliente MiCorreo (Requerido)
-                                        </label>
-                                        <div class="flex items-center mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-2xl focus-within:border-brand-accent focus-within:bg-white transition-all overflow-hidden"
-                                            [class.!border-red-500]="!cat.ca_customer_id">
-                                            <span class="pl-4 py-2 text-sm font-bold text-gray-400 select-none">#</span>
-                                            <input type="text" 
-                                                [(ngModel)]="cat.ca_customer_id" 
-                                                placeholder="Ej: 0090000025" 
-                                                class="w-full bg-transparent border-none py-2 pr-4 pl-2 outline-none text-brand-text font-medium focus:ring-0">
-                                        </div>
-                                        
-                                        <!-- Toggle login -->
-                                        <button type="button" 
-                                                (click)="mostrarLoginCa = !mostrarLoginCa" 
-                                                class="text-[11px] font-bold text-brand-accent mt-1.5 ml-1 hover:underline text-left">
-                                            ¿No sabés tu ID? Conectá con email y clave
-                                        </button>
+                            <div class="animate-in fade-in slide-in-from-top-2 duration-300 space-y-4">
+                                
+                                <!-- CP Origen -->
+                                <div class="max-w-xs">
+                                    <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1"
+                                        [class.text-red-500]="(cat.cp_origen?.length ?? 0) !== 4">
+                                        Código Postal de Origen (Requerido)
+                                    </label>
+                                    <div class="flex items-center mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-2xl focus-within:border-brand-accent focus-within:bg-white transition-all overflow-hidden"
+                                        [class.!border-red-500]="(cat.cp_origen?.length ?? 0) !== 4">
+                                        <input type="text"
+                                            inputmode="numeric"
+                                            pattern="[0-9]*"
+                                            maxlength="4"
+                                            [ngModel]="cat.cp_origen"
+                                            (ngModelChange)="onCpOrigenChange($event)"
+                                            class="w-full bg-transparent border-none py-2 pr-4 pl-2 outline-none text-brand-text font-medium focus:ring-0">
                                     </div>
                                 </div>
 
-                                <!-- Formulario expandible para API Validate -->
-                                @if (mostrarLoginCa) {
-                                    <div class="mt-4 p-4 bg-gray-50 border-2 border-gray-100 rounded-2xl animate-in slide-in-from-top-2">
-                                        <p class="text-xs font-bold text-brand-text mb-1">Obtener ID desde tu cuenta</p>
-                                        <p class="text-[11px] text-gray-500 mb-3">Tus credenciales no se guardarán, solo se usan para consultar tu ID de cliente.</p>
-                                        
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            <input type="email" 
-                                                [(ngModel)]="caEmail" 
-                                                placeholder="Email de MiCorreo" 
-                                                class="w-full bg-white border border-gray-200 rounded-xl py-2.5 px-3 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all">
-                                            
-                                            <input type="password" 
-                                                [(ngModel)]="caPassword" 
-                                                placeholder="Contraseña" 
-                                                class="w-full bg-white border border-gray-200 rounded-xl py-2.5 px-3 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:ring-1 focus:ring-brand-accent transition-all">
+                                <!-- Cuenta MiCorreo: Estado Vinculado vs. Formulario -->
+                                @if (cat.ca_customer_id && !cambiandoCuentaCa()) {
+                                    <div class="flex items-center justify-between gap-3 p-3 bg-emerald-50/70 border border-emerald-100 rounded-lg animate-in fade-in">
+                                        <div class="flex items-center gap-3 min-w-0">
+                                            <div class="size-9 rounded-md bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+                                                <app-icon name="check" classes="size-5 fill-current" />
+                                            </div>
+                                            <div class="flex flex-col min-w-0">
+                                                <span class="text-xs font-bold text-emerald-900 leading-tight">
+                                                    Cuenta de MiCorreo vinculada
+                                                </span>
+                                                <span class="text-[11px] font-medium text-emerald-700/80 truncate mt-0.5">
+                                                    Cliente #{{ cat.ca_customer_id }}
+                                                </span>
+                                            </div>
                                         </div>
+
+                                        <button type="button"
+                                                (click)="cambiandoCuentaCa.set(true)"
+                                                class="shrink-0 px-3 py-1.5 text-xs font-bold text-emerald-700 bg-white border border-emerald-200 rounded-xl hover:bg-emerald-100/60 active:scale-95 transition-all">
+                                            Cambiar cuenta
+                                        </button>
+                                    </div>
+
+                                    @if (!cat.datos_transferencia?.alias?.trim() && !cat.datos_transferencia?.cbu?.trim()) {
+                                        <div class="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200/60 text-amber-800 rounded-2xl">
+                                            <app-icon name="info" classes="size-4.5 fill-current shrink-0 mt-0.5 text-amber-500" />
+                                            <p class="text-[11px] font-medium leading-snug">
+                                                No te olvides de cargar tu <b>Alias o CBU</b> en la sección <b>Medios de Pago</b> para que tus clientes vean dónde transferir.
+                                            </p>
+                                        </div>
+                                    }
+                                } @else {
+                                    <div class="p-3 bg-gray-50 border-2 rounded-2xl animate-in fade-in slide-in-from-top-2"
+                                        [class.border-red-200]="!cat.ca_customer_id"
+                                        [class.border-gray-100]="!!cat.ca_customer_id">
                                         
-                                        <div class="flex justify-end mt-3 gap-2">
-                                            <button type="button" 
-                                                    (click)="mostrarLoginCa = false" 
-                                                    class="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-200 rounded-xl transition-colors">
-                                                Cancelar
-                                            </button>
-                                            <button type="button" 
-                                                    (click)="obtenerIdCorreoArgentino()" 
-                                                    [disabled]="!caEmail || !caPassword || cargandoCa"
-                                                    class="px-4 py-2 text-xs font-bold bg-brand-accent text-white rounded-xl hover:bg-brand-accent/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2">
-                                                @if (cargandoCa) {
-                                                    <svg class="animate-spin h-3.5 w-3.5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                        <div class="mb-3">
+                                            <p class="text-xs font-bold text-brand-text">
+                                                {{ cat.ca_customer_id ? 'Cambiar cuenta de MiCorreo' : 'Vincular cuenta de MiCorreo (Requerido)' }}
+                                            </p>
+                                            <p class="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
+                                                Ingresá con tu email y contraseña de Correo Argentino. Tus credenciales no se guardan; solo validamos tu cuenta para operar envíos.
+                                            </p>
+                                        </div>
+
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <input type="email"
+                                                autocomplete="off"
+                                                [disabled]="cargandoCa()"
+                                                [ngModel]="caEmail()"
+                                                (ngModelChange)="caEmail.set($event)"
+                                                placeholder="Email de MiCorreo"
+                                                class="w-full bg-white border border-gray-200 rounded-xl py-2.5 px-3 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:ring-1 focus:ring-brand-accent disabled:opacity-60 transition-all">
+
+                                            <input type="password"
+                                                autocomplete="new-password"
+                                                [disabled]="cargandoCa()"
+                                                [ngModel]="caPassword()"
+                                                (ngModelChange)="caPassword.set($event)"
+                                                (keydown.enter)="vincularCuentaCorreoArgentino()"
+                                                placeholder="Contraseña"
+                                                class="w-full bg-white border border-gray-200 rounded-xl py-2.5 px-3 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:ring-1 focus:ring-brand-accent disabled:opacity-60 transition-all">
+                                        </div>
+
+                                        <div class="flex items-center justify-end mt-3 gap-2">
+                                            @if (cat.ca_customer_id) {
+                                                <button type="button"
+                                                        [disabled]="cargandoCa()"
+                                                        (click)="cancelarCambioCuentaCa()"
+                                                        class="px-4 py-2 text-xs font-bold text-gray-500 hover:bg-gray-200 rounded-xl disabled:opacity-50 transition-colors">
+                                                    Cancelar
+                                                </button>
+                                            }
+
+                                            <button type="button"
+                                                    (click)="vincularCuentaCorreoArgentino()"
+                                                    [disabled]="!caEmail().trim() || !caPassword() || cargandoCa()"
+                                                    class="relative px-4 py-2 text-xs font-semibold bg-brand-accent text-white rounded-lg hover:bg-brand-accent/90 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95 transition-all">
+                                                <span [class.invisible]="cargandoCa()">Vincular cuenta</span>
+
+                                                @if (cargandoCa()) {
+                                                    <span class="absolute inset-0 flex items-center justify-center">
+                                                        <svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                        </svg>
+                                                    </span>
                                                 }
-                                                Obtener ID
                                             </button>
                                         </div>
                                     </div>
@@ -548,6 +582,12 @@
                     description="Formas de pago para tus clientes"
                     icon="payment" 
                     [loading]="loading()"
+                    [deshabilitarGuardar]="
+                        (cat.ofrece_correo_arg &&
+                        !cat.datos_transferencia?.alias?.trim() &&
+                        !cat.datos_transferencia?.cbu?.trim()) ||
+                        ((cat.datos_transferencia?.cbu?.length ?? 0) > 0 && (cat.datos_transferencia?.cbu?.length ?? 0) !== 22)
+                    "
                     (onSave)="guardarCambios(sectionConfigPagos)"
                     (onCancel)="resetearValores()">
                     
@@ -629,6 +669,92 @@
                         
                         @if (adminStore.mediosPago().length === 0) {
                             <p class="text-xs text-center text-gray-400 mt-4 italic">No hay medios de pago disponibles.</p>
+                        }
+                        
+                        @if (cat.ofrece_correo_arg && cat.datos_transferencia) {
+                            <div class="mt-5 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                                <div>
+                                    <h3 class="text-sm font-bold text-brand-text flex items-center gap-2">
+                                        Datos Bancarios para Transferencia
+                                    </h3>
+                                    <p class="text-xs text-gray-500 mt-0.5">
+                                        Los pedidos enviados por Correo Argentino se abonan por transferencia. Estos datos se mostrarán al cliente al finalizar su compra.
+                                    </p>
+                                </div>
+
+                                @if (!cat.datos_transferencia.alias?.trim() && !cat.datos_transferencia.cbu?.trim()) {
+                                    <div class="flex items-center gap-2 p-2 bg-amber-50 border border-amber-200/60 text-amber-800 rounded-lg">
+                                        <app-icon name="info" classes="size-4.5 fill-current shrink-0 text-amber-500" />
+                                        <p class="text-xs font-medium">Ingresá tu <b>Alias</b> o <b>CBU / CVU</b> para recibir los pagos.</p>
+                                    </div>
+                                }
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <!-- Alias -->
+                                    <div>
+                                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1">
+                                            Alias
+                                        </label>
+                                        <input type="text"
+                                            [(ngModel)]="cat.datos_transferencia.alias"
+                                            class="mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-lg py-2 px-3.5 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:bg-white transition-all">
+                                    </div>
+
+                                    <!-- CBU / CVU -->
+                                    <div>
+                                        <div class="flex items-center justify-between ml-1">
+                                            <label class="text-[10px] font-black uppercase tracking-widest text-brand-text"
+                                                [class.text-red-500]="(cat.datos_transferencia.cbu?.length ?? 0) > 0 && (cat.datos_transferencia.cbu?.length ?? 0) !== 22">
+                                                CBU / CVU
+                                            </label>
+                                            @if ((cat.datos_transferencia.cbu?.length ?? 0) > 0) {
+                                                <span class="text-[10px] font-bold"
+                                                    [class.text-red-500]="(cat.datos_transferencia.cbu?.length ?? 0) !== 22"
+                                                    [class.text-emerald-600]="(cat.datos_transferencia.cbu?.length ?? 0) === 22">
+                                                    {{ cat.datos_transferencia.cbu?.length }}/22
+                                                </span>
+                                            }
+                                        </div>
+
+                                        <input type="text"
+                                            inputmode="numeric"
+                                            pattern="[0-9]*"
+                                            maxlength="22"
+                                            [ngModel]="cat.datos_transferencia.cbu"
+                                            (ngModelChange)="onCbuChange($event)"
+                                            placeholder="22 dígitos"
+                                            [class.!border-red-500]="(cat.datos_transferencia.cbu?.length ?? 0) > 0 && (cat.datos_transferencia.cbu?.length ?? 0) !== 22"
+                                            [class.bg-red-50]="(cat.datos_transferencia.cbu?.length ?? 0) > 0 && (cat.datos_transferencia.cbu?.length ?? 0) !== 22"
+                                            class="mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-lg py-2 px-3.5 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:bg-white transition-all">
+
+                                        @if ((cat.datos_transferencia.cbu?.length ?? 0) > 0 && (cat.datos_transferencia.cbu?.length ?? 0) !== 22) {
+                                            <p class="text-[11px] font-bold text-red-500 mt-1 ml-1 animate-in slide-in-from-top-1">
+                                                Debe tener exactamente 22 dígitos.
+                                            </p>
+                                        }
+                                    </div>
+
+                                    <!-- Titular -->
+                                    <div>
+                                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1">
+                                            Titular de la cuenta
+                                        </label>
+                                        <input type="text"
+                                            [(ngModel)]="cat.datos_transferencia.titular"
+                                            class="mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-lg py-2 px-3.5 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:bg-white transition-all">
+                                    </div>
+
+                                    <!-- Banco / Billetera -->
+                                    <div>
+                                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1">
+                                            Banco o Billetera
+                                        </label>
+                                        <input type="text"
+                                            [(ngModel)]="cat.datos_transferencia.banco"
+                                            class="mt-1 w-full bg-gray-50 border-2 border-gray-100 rounded-lg py-2 px-3.5 outline-none text-sm font-medium text-brand-text focus:border-brand-accent focus:bg-white transition-all">
+                                    </div>
+                                </div>
+                            </div>
                         }
                     </section>
                 </app-config-section>

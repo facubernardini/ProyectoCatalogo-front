@@ -68,9 +68,15 @@ export class PedidosManagerService {
 
   // --- CANCELAR PEDIDO ---
   async cancelarPedido(pedido: PedidoDTO, customAction?: (updateStore: () => void) => void) {
+    const yaImportadoCA = !!pedido.detalle_envio?.importado_el;
+
+    const mensaje = yaImportadoCA
+      ? `El pedido #${pedido.numero_pedido} será cancelado y el stock regresará a tu inventario. Recordá eliminar también la orden manualmente desde la web de MiCorreo.`
+      : `El pedido #${pedido.numero_pedido} será cancelado y el stock regresará a tu inventario.`;
+
     const confirmacion = await this.confirmService.ask({
       title: '¿Cancelar Pedido?',
-      message: `El pedido #${pedido.numero_pedido} será cancelado y el stock regresará a tu inventario.`,
+      message: mensaje,
       confirmText: 'Cancelar Pedido',
       cancelText: 'Volver',
       icon: 'close',
@@ -98,7 +104,7 @@ export class PedidosManagerService {
       },
       error: (err) => {
         console.error('Error al cancelar:', err);
-        proceso.error('Error al intentar cancelar el pedido');
+        proceso.error(err.error?.error || 'Error al intentar cancelar el pedido');
       }
     });
   }
@@ -135,6 +141,72 @@ export class PedidosManagerService {
       error: (err) => {
         console.error('Error al finalizar:', err);
         proceso.error('No se pudo actualizar el pedido');
+      }
+    });
+  }
+
+  // --- IMPORTAR ENVÍO A CORREO ARGENTINO ---
+  async importarEnvioCorreoArg(pedido: PedidoDTO) {
+    const confirmacion = await this.confirmService.ask({
+      title: '¿Importar a Correo Argentino?',
+      message: `Se enviará la orden del pedido #${pedido.numero_pedido} a tu cuenta de MiCorreo. Allí deberás pagar el envío para obtener la etiqueta.`,
+      confirmText: 'Importar envío',
+      cancelText: 'Volver',
+      icon: 'delivery-truck',
+      type: 'info'
+    });
+
+    if (!confirmacion) return;
+
+    const proceso = this.toastService.loading('Importando envío a MiCorreo...');
+    this.isLoading.set(true);
+
+    this.pedidosBackend.importarEnvioCorreoArg(pedido.id).pipe(
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
+      next: (pedidoActualizado) => {
+        this.adminStore.actualizarUnPedidoEnLista(pedidoActualizado);
+        proceso.success('Envío importado a MiCorreo con éxito');
+      },
+      error: (err) => {
+        console.error('Error al importar envío:', err);
+        proceso.error(err.error?.error || err.error?.message || 'No se pudo importar el envío');
+      }
+    });
+  }
+
+  // --- MARCAR COMO DESPACHADO (CORREO ARGENTINO) ---
+  async despacharPedido(pedido: PedidoDTO, customAction?: (updateStore: () => void) => void) {
+    const confirmacion = await this.confirmService.ask({
+      title: '¿Marcar como Despachado?',
+      message: `El pedido #${pedido.numero_pedido}${pedido.comprador_nombre ? ` de ${pedido.comprador_nombre}` : ''} pasará a estar despachado.`,
+      confirmText: 'Despachar',
+      cancelText: 'Volver',
+      icon: 'despachar',
+      type: 'info'
+    });
+
+    if (!confirmacion) return;
+
+    const proceso = this.toastService.loading('Actualizando pedido...');
+    this.isLoading.set(true);
+
+    this.pedidosBackend.cambiarEstadoPedido(pedido.id, EstadoPedido.DESPACHADO).pipe(
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
+      next: (pedidoActualizado) => {
+        const updateStore = () => {
+          this.adminStore.actualizarUnPedidoEnLista(pedidoActualizado);
+        };
+
+        if (customAction) customAction(updateStore);
+        else updateStore();
+
+        proceso.success('¡Pedido marcado como despachado!');
+      },
+      error: (err) => {
+        console.error('Error al despachar:', err);
+        proceso.error(err.error?.error || 'No se pudo actualizar el pedido');
       }
     });
   }

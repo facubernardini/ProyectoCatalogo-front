@@ -12,7 +12,7 @@
                         [ngModel]="busquedaRaw()" 
                         (ngModelChange)="onSearchInput($event)" 
                         placeholder='Buscar por nombre o #...'
-                        class="w-full p-3 pl-4 pr-11 bg-white border border-gray-100 rounded-xl outline-none focus:ring focus:ring-brand-accent/20 transition-all text-sm font-medium text-brand-text shadow-sm disabled:opacity-60 disabled:bg-gray-100 disabled:cursor-not-allowed">
+                        class="w-full p-3 pl-4 pr-11 bg-white border border-gray-200 rounded-lg outline-none focus:ring focus:ring-brand-accent/20 transition-all text-sm font-medium text-brand-text disabled:opacity-60 disabled:bg-gray-100 disabled:cursor-not-allowed">
                     
                     @if (isBuscando()) {
                         <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
@@ -34,7 +34,7 @@
 
                 <!-- DERECHA: Botón Dinámico (Historial <-> Volver) -->
                 <button (click)="toggleHistorial()" 
-                        class="flex h-full items-center p-3 md:px-4 gap-2 text-brand-accent bg-white border border-gray-100 rounded-xl text-sm font-semibold shadow-sm active:scale-95 md:hover:bg-gray-50 transition-all shrink-0">
+                        class="flex h-full items-center p-3 md:px-4 gap-2 text-brand-accent bg-white border border-gray-200 rounded-lg text-sm font-semibold active:scale-95 md:hover:bg-gray-50 transition-all shrink-0">
                     
                     <div class="relative size-5 shrink-0">
                         <div class="absolute inset-0 transition-all duration-300 opacity-100 rotate-0 scale-100"

@@ -44,7 +44,6 @@ export class MisPedidos implements OnInit, OnDestroy {
   isLoadingHistorial = signal<boolean>(false);
 
   pedidosFiltrados = computed(() => {
-    
     if (this.viendoHistorial()) {
       return this.historialPedidos();
     } 
@@ -52,17 +51,21 @@ export class MisPedidos implements OnInit, OnDestroy {
     const todos = this.adminStore.pedidosActivos(); 
     if (!Array.isArray(todos)) return [];
     
-    let pendientes = todos.filter(p => p.estado === EstadoPedido.PENDIENTE);
+    let activos = todos.filter(p => 
+      p.estado === EstadoPedido.PENDIENTE ||
+      p.estado === EstadoPedido.EN_PREPARACION ||
+      p.estado === EstadoPedido.LISTO_PARA_ENTREGAR
+    );
     
     const query = this.busquedaDebounced().toLowerCase().trim();
     if (query) {
-      pendientes = pendientes.filter(p => 
+      activos = activos.filter(p => 
         p.comprador_nombre?.toLowerCase().includes(query) ||
         p.numero_pedido?.toString().includes(query)
       );
     }
     
-    return pendientes.sort((a, b) => new Date(b.creado_el).getTime() - new Date(a.creado_el).getTime());
+    return activos.sort((a, b) => new Date(b.creado_el).getTime() - new Date(a.creado_el).getTime());
   });
 
   pedidosAgrupados = computed(() => {

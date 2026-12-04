@@ -6,7 +6,7 @@
         
         <button 
             (click)="abrirFiltros()"
-            class="shrink-0 p-2 bg-white border border-gray-200 rounded-lg text-brand-text shadow-xs active:scale-97 transition-transform">
+            class="shrink-0 p-2 bg-white border border-gray-200 rounded-lg text-brand-text active:scale-97 transition-transform">
             <app-icon name="filter" classes="size-5 fill-current" />
         </button>
     </div>
@@ -84,14 +84,15 @@
             class="absolute bottom-0 left-0 w-full bg-white rounded-t-4xl p-4 shadow-2xl animate-in transform-gpu will-change-transform backface-hidden" 
             (click)="$event.stopPropagation()">
             
-            <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-5"></div>
-            <h3 class="text-lg font-black text-brand-text mb-4">Ordenar por</h3>
+            <div class="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-3"></div>
+
+            <h3 class="text-lg font-semibold text-brand-text mb-4">Ordenar por</h3>
 
             <div class="flex flex-col gap-2">
                 <button (click)="aplicarOrden('default')"
                         [class.bg-brand-bg]="ordenSeleccionado() === 'default'"
-                        class="flex items-center justify-between px-4 py-3 rounded-xl border border-gray-100 active:scale-95 transition-all text-left">
-                    <span class="flex items-center gap-2 font-semibold text-brand-text">
+                        class="flex items-center justify-between px-4 py-3 rounded-lg border border-gray-100 active:scale-95 transition-all text-left">
+                    <span class="flex items-center gap-2 font-medium text-brand-text">
                         <app-icon name="sparks" classes="size-4 text-brand-accent fill-current" />
                         Por defecto
                     </span>
@@ -102,8 +103,8 @@
 
                 <button (click)="aplicarOrden('menor-precio')"
                         [class.bg-brand-bg]="ordenSeleccionado() === 'menor-precio'"
-                        class="flex items-center justify-between px-4 py-3 rounded-xl border border-gray-100 active:scale-95 transition-all text-left">
-                    <span class="flex items-center gap-2 font-semibold text-brand-text">
+                        class="flex items-center justify-between px-4 py-3 rounded-lg border border-gray-100 active:scale-95 transition-all text-left">
+                    <span class="flex items-center gap-2 font-medium text-brand-text">
                         <app-icon name="filter-by-price" classes="size-5 text-brand-accent fill-current rotate-180" />
                         Menor precio
                     </span>
@@ -114,8 +115,8 @@
 
                 <button (click)="aplicarOrden('mayor-precio')"
                         [class.bg-brand-bg]="ordenSeleccionado() === 'mayor-precio'"
-                        class="flex items-center justify-between px-4 py-3 rounded-xl border border-gray-100 active:scale-95 transition-all text-left">
-                    <span class="flex items-center gap-2 font-semibold text-brand-text">
+                        class="flex items-center justify-between px-4 py-3 rounded-lg border border-gray-100 active:scale-95 transition-all text-left">
+                    <span class="flex items-center gap-2 font-medium text-brand-text">
                         <app-icon name="filter-by-price" classes="size-5 text-brand-accent fill-current" />
                         Mayor precio
                     </span>
@@ -126,8 +127,8 @@
 
                 <button (click)="aplicarOrden('alfa')"
                         [class.bg-brand-bg]="ordenSeleccionado() === 'alfa'"
-                        class="flex items-center justify-between px-4 py-3 rounded-xl border border-gray-100 active:scale-95 transition-all text-left">
-                    <span class="flex items-center gap-2 font-semibold text-brand-text">
+                        class="flex items-center justify-between px-4 py-3 rounded-lg border border-gray-100 active:scale-95 transition-all text-left">
+                    <span class="flex items-center gap-2 font-medium text-brand-text">
                         <app-icon name="filter-by-alpha" classes="size-5 text-brand-accent fill-current" />
                         Alfabéticamente
                     </span>
@@ -138,7 +139,7 @@
             </div>
 
             <button (click)="cerrarFiltros()" 
-                    class="w-full mt-5 py-2 bg-brand-accent text-brand-contrast font-semibold rounded-xl active:scale-95 transition-transform">
+                    class="w-full mt-5 py-2 bg-brand-accent text-brand-contrast font-semibold rounded-lg active:scale-95 transition-transform">
                 Listo
             </button>
         </div>

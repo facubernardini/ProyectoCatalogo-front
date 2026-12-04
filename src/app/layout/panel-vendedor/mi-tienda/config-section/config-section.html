@@ -1,22 +1,22 @@
-<section class="bg-white rounded-2xl border border-brand-bg shadow-sm shadow-blue-100/50 transition-all overflow-hidden"
+<section class="bg-white rounded-lg border border-gray-200 transition-all overflow-hidden"
         [class.ring-1]="editando() && !loading()"
         [class.ring-brand-accent/20]="editando() && !loading()">
         
     <button type="button" 
             (click)="toggleEdit()" 
-            class="w-full flex items-center justify-between p-3 group outline-none">
+            class="w-full flex items-center justify-between p-2.5 group outline-none">
         
         <div class="flex items-center gap-3.5">
-            <div class="shrink-0 p-2 bg-brand-bg rounded-xl text-brand-accent">
-                <app-icon [name]="icon()" classes="size-6 fill-current" />
+            <div class="shrink-0 p-2 bg-brand-bg rounded-md text-brand-accent">
+                <app-icon [name]="icon()" classes="size-5 fill-current" />
             </div>
             
             <div class="flex flex-col items-start text-left">
-                <span class="text-brand-text font-bold text-lg leading-tight">
+                <span class="text-gray-800 font-semibold text-base leading-tight">
                     {{ title() }}
                 </span>
                 @if (description()) {
-                    <span class="text-brand-text-sec text-xs sm:text-sm">
+                    <span class="text-gray-600 text-xs sm:text-sm">
                         {{ description() }}
                     </span>
                 }
@@ -24,7 +24,7 @@
         </div>
 
         <div class="text-brand-accent transition-transform duration-300 mr-1" [class.rotate-180]="editando()">
-            <app-icon name="chevron-down" classes="size-6 fill-current" />
+            <app-icon name="chevron-down" classes="size-5.5 fill-current" />
         </div>
     </button>
 
@@ -40,14 +40,14 @@
                     <button type="button" 
                             (click)="cancel()"
                             [disabled]="loading()"
-                            class="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-500 text-[10px] font-semibold uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
+                            class="px-3.5 py-2 rounded-lg bg-gray-100 text-gray-500 text-[10px] font-semibold uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
                         Cancelar
                     </button>
 
                     <button type="button" 
                             (click)="save()"
                             [disabled]="loading() || deshabilitarGuardar()"
-                            class="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-accent text-white shadow-lg shadow-brand-accent/20 text-[10px] font-semibold uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
+                            class="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-accent text-white shadow-lg shadow-brand-accent/20 text-[10px] font-semibold uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50">
                         
                         @if (loading()) {
                             <div class="size-3 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>

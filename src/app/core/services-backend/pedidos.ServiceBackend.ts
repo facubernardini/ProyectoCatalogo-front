@@ -19,8 +19,10 @@ export class PedidosServiceBackend {
         return this.http.post<PedidoDTO>(`${this.API_URL}/seller/pedidos/registrar-pedido-manual`, pedidoData);
     }
 
-    obtenerPedidoPublico(id: string): Observable<PedidoDetalleDTO> {
-        return this.http.get<PedidoDetalleDTO>(`${this.API_URL}/public/pedidos/${id}`);
+    obtenerPedidoPublico(slug: string, id: string): Observable<PedidoDetalleDTO> {
+        return this.http.get<PedidoDetalleDTO>(`${this.API_URL}/public/pedidos/${id}`, {
+            params: { slug }
+        });
     }
 
     obtenerPedidosActivos(): Observable<PedidoDTO[]> {
@@ -50,12 +52,19 @@ export class PedidosServiceBackend {
         return this.http.put<PedidoDTO>(`${this.API_URL}/seller/pedidos/${id}`, datos);
     }
 
-    cambiarEstadoPedido(id: string, nuevoEstado: EstadoPedido) {
-        return this.http.patch<PedidoDTO>(`${this.API_URL}/seller/pedidos/${id}/estado`, { estado: nuevoEstado });
+    cambiarEstadoPedido(id: string, nuevoEstado: EstadoPedido, trackingNumber?: string) {
+        return this.http.patch<PedidoDTO>(`${this.API_URL}/seller/pedidos/${id}/estado`, {
+            estado: nuevoEstado,
+            ...(trackingNumber ? { tracking_number: trackingNumber } : {})
+        });
     }
 
     cambiarEstadoPago(id: string, nuevoEstadoPago: EstadoPago): Observable<any> {
         return this.http.patch(`${this.API_URL}/seller/pedidos/${id}/estado-pago`, { estado_pago: nuevoEstadoPago });
+    }
+
+    importarEnvioCorreoArg(id: string): Observable<PedidoDTO> {
+        return this.http.post<PedidoDTO>(`${this.API_URL}/seller/pedidos/${id}/importar-correo`, {});
     }
 
 }

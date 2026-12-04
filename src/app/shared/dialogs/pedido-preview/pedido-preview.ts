@@ -7,6 +7,7 @@ import { PedidoPreviewService } from '../../services/pedido-preview.service';
 import { SwipeDownDirective } from 'src/app/core/directives/swipe-down.directive';
 import { MEDIO_PAGO_ICONS, MedioPago } from '../../enums/medio-pago.enum';
 import { METODO_ENTREGA_ICONS, MetodoEntrega } from '../../enums/metodo-entrega.enum';
+import { CodigoProvincia, DeliveredType, ProductType } from '../../enums/correo-argentino.enum';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -23,6 +24,33 @@ interface ResultadoBusqueda {
   precioFinal: number;
   imagen: string | null;
 }
+
+const NOMBRES_PROVINCIA: Record<CodigoProvincia, string> = {
+  [CodigoProvincia.SALTA]: 'Salta',
+  [CodigoProvincia.BUENOS_AIRES]: 'Buenos Aires',
+  [CodigoProvincia.CABA]: 'CABA',
+  [CodigoProvincia.SAN_LUIS]: 'San Luis',
+  [CodigoProvincia.ENTRE_RIOS]: 'Entre Ríos',
+  [CodigoProvincia.LA_RIOJA]: 'La Rioja',
+  [CodigoProvincia.SANTIAGO_DEL_ESTERO]: 'Santiago del Estero',
+  [CodigoProvincia.CHACO]: 'Chaco',
+  [CodigoProvincia.SAN_JUAN]: 'San Juan',
+  [CodigoProvincia.CATAMARCA]: 'Catamarca',
+  [CodigoProvincia.LA_PAMPA]: 'La Pampa',
+  [CodigoProvincia.MENDOZA]: 'Mendoza',
+  [CodigoProvincia.MISIONES]: 'Misiones',
+  [CodigoProvincia.FORMOSA]: 'Formosa',
+  [CodigoProvincia.NEUQUEN]: 'Neuquén',
+  [CodigoProvincia.RIO_NEGRO]: 'Río Negro',
+  [CodigoProvincia.SANTA_FE]: 'Santa Fe',
+  [CodigoProvincia.TUCUMAN]: 'Tucumán',
+  [CodigoProvincia.CHUBUT]: 'Chubut',
+  [CodigoProvincia.TIERRA_DEL_FUEGO]: 'Tierra del Fuego',
+  [CodigoProvincia.CORRIENTES]: 'Corrientes',
+  [CodigoProvincia.CORDOBA]: 'Córdoba',
+  [CodigoProvincia.JUJUY]: 'Jujuy',
+  [CodigoProvincia.SANTA_CRUZ]: 'Santa Cruz',
+};
 
 @Component({
   selector: 'app-pedido-preview',
@@ -59,6 +87,7 @@ export class PedidoPreview implements OnInit, OnDestroy {
   searchQuery = '';
   isSearchingActive = signal<boolean>(false);
   isLoadingResults = signal<boolean>(false);
+  mostrandoDetalleEnvio = signal<boolean>(false);
 
   isDropdownEntregaOpen = signal<boolean>(false);
   isDropdownPagoOpen = signal<boolean>(false);
@@ -83,11 +112,17 @@ export class PedidoPreview implements OnInit, OnDestroy {
   estadoPedido = EstadoPedido;
   mediosPago = MedioPago;
   metodosEntrega = MetodoEntrega;
+  deliveredType = DeliveredType;
 
   cantidadArticulos = computed(() => {
     const p = this.pedidoEditable();
     if (!p?.productos) return 0;
     return p.productos.reduce((total, item) => total + item.cantidad, 0);
+  });
+
+  tieneDetalleCorreoArg = computed(() => {
+    const p = this.pedidoEditable();
+    return p?.metodo_entrega === MetodoEntrega.ENVIO_CORREO_ARG && !!p.detalle_envio;
   });
 
   constructor() {
@@ -101,6 +136,8 @@ export class PedidoPreview implements OnInit, OnDestroy {
         } else {
           this.pedidoEditable.set(null);
         }
+
+        this.mostrandoDetalleEnvio.set(false);
 
         if (!estaAbierto) {
           this.cancelarBusqueda();
@@ -125,7 +162,40 @@ export class PedidoPreview implements OnInit, OnDestroy {
   }
 
   cerrar() {
+    this.mostrandoDetalleEnvio.set(false);
     this.pedidoPreviewService.close();
+  }
+
+  abrirDetalleEnvio() {
+    if (!this.tieneDetalleCorreoArg()) return;
+    this.isDropdownEntregaOpen.set(false);
+    this.isDropdownPagoOpen.set(false);
+    this.mostrandoDetalleEnvio.set(true);
+  }
+
+  volverAlPedido() {
+    this.mostrandoDetalleEnvio.set(false);
+  }
+
+  obtenerNombreModalidad(tipo: DeliveredType): string {
+    return tipo === DeliveredType.D ? 'A domicilio' : 'Retiro en sucursal';
+  }
+
+  obtenerNombreTipoEnvio(tipo: ProductType): string {
+    return tipo === ProductType.EP ? 'Paq.ar Expreso' : 'Paq.ar Clásico';
+  }
+
+  obtenerNombreProvincia(codigo: CodigoProvincia): string {
+    return NOMBRES_PROVINCIA[codigo] || codigo || '—';
+  }
+
+  formatearPeso(pesoGr: number | null): string {
+    if (pesoGr === null || pesoGr === undefined) return '—';
+    if (pesoGr >= 1000) {
+      const kg = (pesoGr / 1000).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+      return `${pesoGr.toLocaleString('es-AR')} g (${kg} kg)`;
+    }
+    return `${pesoGr.toLocaleString('es-AR')} g`;
   }
 
   toggleEdit() {
@@ -145,24 +215,22 @@ export class PedidoPreview implements OnInit, OnDestroy {
     const p = this.pedidoEditable();
     if (!p) return '';
 
-    // 1. Cabecera
     let mensaje = `🛎️ Resumen de tu pedido #${p.numero_pedido}\n\n`;
 
-    // 2. Método de Entrega
     if (p.metodo_entrega === this.metodosEntrega.ENVIO_LOCAL) {
       if (p.comprador_direccion) {
         mensaje += `🛵 Envío a domicilio: *${p.comprador_direccion.trim()}*\n`;
       } else {
         mensaje += `🛵 Envío a domicilio\n`;
       }
+    } else if (p.metodo_entrega === this.metodosEntrega.ENVIO_CORREO_ARG) {
+      mensaje += `📦 Envío por Correo Argentino\n`;
     } else {
       mensaje += `🏪 Retiro en el local\n`;
     }
 
-    // 3. Medio de Pago
     mensaje += `💵 Medio de pago: *${p.metodo_pago || 'A convenir'}*\n\n`;
 
-    // 4. Detalle de Productos
     mensaje += `🛒 *Detalle del pedido*\n`;
     mensaje += ` ────────────────\n`;
     p.productos.forEach(item => {
@@ -176,24 +244,20 @@ export class PedidoPreview implements OnInit, OnDestroy {
     });
     mensaje += ` ────────────────\n\n`;
 
-    // 5. Resumen Financiero
     mensaje += `🧾 *Resumen de cuenta*\n`;
     mensaje += `🛍️ Productos: *$${Number(p.subtotal).toLocaleString('es-AR')}*\n`;
 
-    // Descuento por Cupón
     if (Number(p.descuento_cupon) > 0) {
       const codigoStr = p.cupon_codigo ? ` (${p.cupon_codigo})` : '';
       mensaje += `🎟️ Cupón${codigoStr}: *-$${Number(p.descuento_cupon).toLocaleString('es-AR')}*\n`;
     }
 
-    // Descuento por Efectivo
     if (Number(p.descuento_pago_efectivo) > 0) {
       const porcentajeEfectivo = this.descuentoEfectivoCatalogo();
       const pctStr = porcentajeEfectivo > 0 ? ` (${porcentajeEfectivo}%)` : '';
       mensaje += `💸 Dto. pago en efectivo${pctStr}: *-$${Number(p.descuento_pago_efectivo).toLocaleString('es-AR')}*\n`;
     }
 
-    // Costo de Envío
     if (p.metodo_entrega === this.metodosEntrega.ENVIO_LOCAL) {
       if (p.envio_a_coordinar) {
         mensaje += `🛵 Costo de envío: *A coordinar*\n`;
@@ -202,9 +266,10 @@ export class PedidoPreview implements OnInit, OnDestroy {
       } else {
         mensaje += `🛵 Costo de envío: *$${Number(p.costo_envio).toLocaleString('es-AR')}*\n`;
       }
+    } else if (p.metodo_entrega === this.metodosEntrega.ENVIO_CORREO_ARG && Number(p.costo_envio) > 0) {
+      mensaje += `📦 Costo de envío (Correo Arg.): *$${Number(p.costo_envio).toLocaleString('es-AR')}*\n`;
     }
 
-    // 6. Total Final
     mensaje += `\n💰 *TOTAL:   $${Number(p.total_final).toLocaleString('es-AR')}*`;
 
     return mensaje;
@@ -216,7 +281,7 @@ export class PedidoPreview implements OnInit, OnDestroy {
     try {
       await navigator.clipboard.writeText(texto);
       this.toastService.show('Detalle del pedido copiado al portapapeles', 'success');
-    }catch (err) {
+    } catch (err) {
       console.error('Error al copiar: ', err);
       this.toastService.show('No se pudo copiar', 'error');
     }
@@ -372,14 +437,13 @@ export class PedidoPreview implements OnInit, OnDestroy {
     this.recalcularTotalesDinamicos();
   }
 
-  // --- LÓGICA FINANCIERA (Refleja el Backend en tiempo real) ---
+  // --- LÓGICA FINANCIERA ---
 
   descuentoEfectivoCatalogo(): number { return Number(this.adminStore.catalogo()?.descuento_en_efectivo) || 0; }
   costoEnvioCatalogo(): number { return Number(this.adminStore.catalogo()?.costo_envio) || 0; }
   envioGratisDesdeCatalogo(): number { return Number(this.adminStore.catalogo()?.envio_gratis_desde) || 0; }
   envioACoordinarCatalogo(): boolean { return !!this.adminStore.catalogo()?.envio_a_coordinar; }
 
-  // Se ejecuta cuando cambian los Selects de Pago o Entrega en el HTML
   onMetodoCambio() {
     this.recalcularTotalesDinamicos();
   }
@@ -398,10 +462,8 @@ export class PedidoPreview implements OnInit, OnDestroy {
         return { ...p };
       }
 
-      // 1. Calcular Subtotal
       p.subtotal = p.productos.reduce((acc, item) => acc + (item.cantidad * Number(item.precio_unitario)), 0);
 
-      // 2. Mantener/Recalcular Cupón Original
       if (p.cupon_codigo) {
         if (p.cupon_es_porcentaje) {
           p.descuento_cupon = p.subtotal * (Number(p.cupon_descuento) / 100);
@@ -413,18 +475,16 @@ export class PedidoPreview implements OnInit, OnDestroy {
         p.descuento_cupon = 0;
       }
 
-      // 3. Calcular Descuento en Efectivo
       const pagoEfectivo = p.metodo_pago && p.metodo_pago.toLowerCase().includes('efectivo');
       const porcEfectivo = this.descuentoEfectivoCatalogo();
       
-      if (pagoEfectivo && porcEfectivo > 0) {
+      if (pagoEfectivo && porcEfectivo > 0 && p.metodo_entrega !== this.metodosEntrega.ENVIO_CORREO_ARG) {
         const baseParaEfectivo = p.subtotal - p.descuento_cupon;
         p.descuento_pago_efectivo = baseParaEfectivo * (porcEfectivo / 100);
       } else {
         p.descuento_pago_efectivo = 0;
       }
 
-      // 4. Calcular Envío
       if (p.metodo_entrega === this.metodosEntrega.ENVIO_LOCAL) {
         const subtotalConDescuentos = p.subtotal - p.descuento_cupon - p.descuento_pago_efectivo;
         const minimoEnvioGratis = this.envioGratisDesdeCatalogo();
@@ -436,13 +496,14 @@ export class PedidoPreview implements OnInit, OnDestroy {
           p.envio_a_coordinar = this.envioACoordinarCatalogo();
           p.costo_envio = p.envio_a_coordinar ? 0 : this.costoEnvioCatalogo();
         }
+      } else if (p.metodo_entrega === this.metodosEntrega.ENVIO_CORREO_ARG) {
+        p.envio_a_coordinar = false;
       } else {
         p.costo_envio = 0;
         p.envio_a_coordinar = false;
       }
 
-      // 5. Total Final
-      p.total_final = (p.subtotal - p.descuento_cupon - p.descuento_pago_efectivo) + p.costo_envio;
+      p.total_final = (p.subtotal - p.descuento_cupon - p.descuento_pago_efectivo) + Number(p.costo_envio || 0);
 
       return { ...p };
     });

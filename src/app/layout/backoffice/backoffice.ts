@@ -1,23 +1,21 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
-import { LoadingSpinner } from "@shared/components/loading-spinner/loading-spinner";
 import { NavigationEnd, Router, RouterOutlet } from "@angular/router";
 import { Toast } from "src/app/shared/components/toast/toast";
 import { ConfirmDialog } from "@shared/dialogs/confirm-dialog/confirm-dialog";
 import { HistorialSuscripciones } from "@shared/dialogs/historial-suscripciones/historial-suscripciones";
 import { AdminSub } from "@shared/dialogs/admin-sub/admin-sub";
-import { Title } from '@angular/platform-browser';
-import { BRAND_DATA } from 'src/app/core/data/brand.data';
 import { NavbarBo } from "./navbar-bo/navbar-bo";
 import { HeaderBo } from "./header-bo/header-bo";
 import { MenuLateralBo } from "./menu-lateral-bo/menu-lateral-bo";
 import { Icon } from "src/app/shared/components/icon";
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
+import { BackofficeSkeleton } from 'src/app/shared/components/backoffice-skeleton/backoffice-skeleton';
 
 @Component({
   selector: 'app-backoffice',
-  imports: [LoadingSpinner, RouterOutlet, Toast, ConfirmDialog, HistorialSuscripciones, AdminSub, NavbarBo, HeaderBo, MenuLateralBo, Icon],
+  imports: [RouterOutlet, Toast, ConfirmDialog, HistorialSuscripciones, AdminSub, NavbarBo, HeaderBo, MenuLateralBo, Icon, BackofficeSkeleton],
   templateUrl: './backoffice.html',
   styleUrl: './backoffice.css',
 })

@@ -7,11 +7,11 @@ import { ToastService } from 'src/app/core/services/toast.service';
 import { Catalogo, DiaSemana, HorarioDia, TemaCatalogo } from 'src/app/core/models/catalogo.model';
 import { FormsModule } from '@angular/forms';
 import { ConfigSection } from "./config-section/config-section";
-import { SafeHtmlPipe } from 'src/app/core/pipes/safe-html.pipe';
-import { catchError, debounceTime, Observable, of, Subject, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, finalize, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { BRAND_DATA } from 'src/app/core/data/brand.data';
 import { AuthService } from 'src/app/core/services-backend/auth.ServiceBackend';
 import { CorreoArgentinoServiceBackend } from 'src/app/core/services-backend/correo-argentino.ServiceBackend';
+import { SafeHtmlPipe } from '../../../core/pipes/safe-html.pipe';
 
 @Component({
   selector: 'app-mi-tienda',
@@ -42,10 +42,10 @@ export class MiTienda implements OnInit, OnDestroy {
   logoPreview: string | null = null;
   imagenLogoPendiente: File | null = null;
 
-  mostrarLoginCa = false;
-  cargandoCa = false;
-  caEmail = '';
-  caPassword = '';
+  cambiandoCuentaCa = signal(false);
+  cargandoCa = signal(false);
+  caEmail = signal('');
+  caPassword = signal('');
 
   MAX_SIZE_MB = 10;
 
@@ -88,6 +88,10 @@ export class MiTienda implements OnInit, OnDestroy {
     }
 
     copiaSegura.medios_pago = storeData.medios_pago ? storeData.medios_pago.map(m => ({ ...m })) : [];
+
+    copiaSegura.datos_transferencia = storeData.datos_transferencia
+      ? { ...storeData.datos_transferencia }
+      : { alias: null, cbu: null, titular: null, banco: null };
 
     this.catalogo.set(copiaSegura);
 
@@ -378,30 +382,68 @@ export class MiTienda implements OnInit, OnDestroy {
     }
   }
 
-  obtenerIdCorreoArgentino() {
-    if (!this.caEmail || !this.caPassword) return;
-    
-    this.cargandoCa = true;
-    
-    this.correoArgentinoServiceBackend.validarUsuario(this.caEmail, this.caPassword)
-      .subscribe({
-        next: (response) => {
-          this.catalogo()!.ca_customer_id = response.customerId; 
-          
-          // Limpias los datos sensibles y cierras la ventana
-          this.caEmail = '';
-          this.caPassword = '';
-          this.mostrarLoginCa = false;
-          this.cargandoCa = false;
-          
-          // Opcional: Mostrar un toast de éxito
-          this.toastService.show('Cuenta vinculada con éxito');
-        },
-        error: (err) => {
-          this.cargandoCa = false;
-          this.toastService.show('Credenciales incorrectas o cuenta inexistente', err);
+  onCpOrigenChange(valor: string) {
+    const soloNumeros = (valor ?? '').replace(/\D/g, '').slice(0, 4);
+
+    this.catalogo.update(cat =>
+      cat ? { ...cat, cp_origen: soloNumeros } : cat
+    );
+  }
+
+  vincularCuentaCorreoArgentino() {
+    const email = this.caEmail().trim();
+    const password = this.caPassword();
+
+    if (!email || !password || this.cargandoCa()) return;
+
+    this.cargandoCa.set(true);
+
+    this.correoArgentinoServiceBackend.validarUsuario(email, password).pipe(
+      finalize(() => this.cargandoCa.set(false))
+    ).subscribe({
+      next: (response) => {
+        if (!response?.customerId) {
+          this.toastService.show('No se pudo obtener tu cuenta de MiCorreo.', 'error');
+          return;
         }
-      });
+
+        this.catalogo.update(cat =>
+          cat ? { ...cat, ca_customer_id: response.customerId } : cat
+        );
+
+        this.caEmail.set('');
+        this.caPassword.set('');
+        this.cambiandoCuentaCa.set(false);
+
+        this.toastService.show('Cuenta vinculada. Recordá guardar los cambios.', 'success');
+      },
+      error: (err) => {
+        console.error('Error al validar usuario de MiCorreo:', err);
+        const mensaje = err.error?.error || err.error?.message || 'Credenciales incorrectas o cuenta inexistente.';
+        this.toastService.show(mensaje, 'error');
+      }
+    });
+  }
+
+  cancelarCambioCuentaCa() {
+    this.caEmail.set('');
+    this.caPassword.set('');
+    this.cambiandoCuentaCa.set(false);
+  }
+
+  onCbuChange(valor: string) {
+    const soloNumeros = (valor ?? '').replace(/\D/g, '').slice(0, 22);
+
+    this.catalogo.update(cat => {
+      if (!cat || !cat.datos_transferencia) return cat;
+      return {
+        ...cat,
+        datos_transferencia: {
+          ...cat.datos_transferencia,
+          cbu: soloNumeros,
+        },
+      };
+    });
   }
 
   async guardarCambios(section: ConfigSection) {
@@ -459,6 +501,12 @@ export class MiTienda implements OnInit, OnDestroy {
       );
       return;
     }
+
+    const cbuLimpio = dataActual.datos_transferencia?.cbu?.replace(/\D/g, '').trim() || '';
+    if (cbuLimpio.length > 0 && cbuLimpio.length !== 22) {
+      this.toastService.show('El CBU / CVU debe tener exactamente 22 dígitos.', 'error');
+      return;
+    }
     
     this.loading.set(true);
 
@@ -472,8 +520,21 @@ export class MiTienda implements OnInit, OnDestroy {
           dataActual.logo_tienda = res.url;
         }
 
+        const dt = dataActual.datos_transferencia;
+        const tieneAlgunDatoBancario = !!(
+          dt?.alias?.trim() || dt?.cbu?.trim() || dt?.titular?.trim() || dt?.banco?.trim()
+        );
+
         const payload = {
           ...dataActual,
+          datos_transferencia: tieneAlgunDatoBancario
+            ? {
+                alias: dt?.alias?.trim() || null,
+                cbu: dt?.cbu?.trim() || null,
+                titular: dt?.titular?.trim() || null,
+                banco: dt?.banco?.trim() || null,
+              }
+            : null,
           medios_pago_ids: dataActual.medios_pago.map(m => m.id)
         };
         
@@ -496,13 +557,8 @@ export class MiTienda implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Error al guardar:', err);
 
-        if (err.status === 429) {
-          const mensajeError = err.error.message;
-          this.toastService.show(mensajeError, 'error');
-        }
-        else{
-          this.toastService.show('Hubo un error al guardar o actualizar el producto', 'error');
-        }
+        const mensajeError = err.error?.message || err.error?.error || 'Hubo un error al guardar la configuración.';
+        this.toastService.show(mensajeError, 'error');
 
         this.loading.set(false);
       }
@@ -510,6 +566,7 @@ export class MiTienda implements OnInit, OnDestroy {
   }
 
   resetearValores() {
+    this.cancelarCambioCuentaCa();
     this.cargarDatosAlFormulario();
   }
 }

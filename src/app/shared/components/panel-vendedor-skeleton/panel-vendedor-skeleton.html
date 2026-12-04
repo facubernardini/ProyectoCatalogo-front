@@ -1,0 +1,203 @@
+<div class="flex flex-col md:flex-row h-dvh w-full bg-gray-50 overflow-hidden select-none">
+
+    <!-- ========================================== -->
+    <!-- SIDEBAR DESKTOP (oculta en mobile)         -->
+    <!-- ========================================== -->
+    <aside class="hidden md:flex flex-col w-64 h-full bg-white border-r border-gray-200 shrink-0 animate-pulse">
+        
+        <!-- 1. Cabecera: Logo y Nombre -->
+        <div class="flex items-center gap-3 p-4 border-b border-gray-100 shrink-0">
+            <div class="size-11 rounded-full bg-gray-200 shrink-0"></div>
+            <div class="flex flex-col gap-1.5 flex-1 min-w-0">
+                <div class="h-3.5 w-28 bg-gray-200 rounded"></div>
+                <div class="h-2.5 w-20 bg-gray-100 rounded"></div>
+            </div>
+        </div>
+
+        <!-- 2. Navegación Central -->
+        <div class="flex-1 overflow-hidden py-3 px-3 flex flex-col gap-2">
+            
+            <!-- Bloque Principal -->
+            <div class="flex flex-col gap-1">
+                @for (width of navPrincipalItems; track $index) {
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg"
+                         [class.bg-gray-100/80]="$index === 0">
+                        <div class="size-5 rounded bg-gray-200 shrink-0"></div>
+                        <div class="h-3.5 rounded bg-gray-200" [class]="width"></div>
+                    </div>
+                }
+            </div>
+
+            <!-- Bloque Ajustes -->
+            <div class="flex flex-col gap-1 border-t border-gray-200 pt-2">
+                @for (width of navAjustesItems; track $index) {
+                    <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg">
+                        <div class="size-5 rounded bg-gray-200 shrink-0"></div>
+                        <div class="h-3.5 rounded bg-gray-200" [class]="width"></div>
+                    </div>
+                }
+            </div>
+
+            <!-- Bloque PDF -->
+            <div class="flex flex-col gap-1 border-t border-gray-200 pt-2">
+                <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg">
+                    <div class="size-5 rounded bg-gray-200 shrink-0"></div>
+                    <div class="h-3.5 w-24 rounded bg-gray-200"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Pie de Menú -->
+        <div class="px-4 py-2 border-t border-gray-100 flex flex-col gap-2 shrink-0 bg-gray-50/50">
+            <div class="w-full h-8 rounded-lg bg-gray-200/60"></div>
+            <div class="w-full h-9 mt-0.5 rounded-lg bg-gray-200/80"></div>
+            <div class="h-3 w-16 mx-auto my-0.5 rounded bg-gray-200/70"></div>
+        </div>
+    </aside>
+
+    <!-- ========================================== -->
+    <!-- CONTENEDOR PRINCIPAL                       -->
+    <!-- ========================================== -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+        <!-- HEADER MOBILE (oculto en desktop) -->
+        <header class="md:hidden bg-brand-accent shadow-sm rounded-b-2xl shrink-0 z-50 pb-[env(safe-area-inset-top)]">
+            <div class="flex items-center justify-between px-4 pt-3 pb-1 h-17 max-w-4xl mx-auto w-full animate-pulse">
+                
+                <!-- Izquierda: Botón Logout/Back -->
+                <div class="p-2">
+                    <div class="size-7 rounded-lg bg-gray-300/50"></div>
+                </div>
+
+                <!-- Centro: Hola + Nombre Tienda -->
+                <div class="flex-1 flex flex-col items-center justify-center px-2 gap-1.5">
+                    <div class="h-3 w-10 rounded bg-gray-300/50"></div>
+                    <div class="h-4 w-32 rounded bg-gray-300/50"></div>
+                </div>
+
+                <!-- Derecha: Menú -->
+                <div class="w-11 flex justify-end p-2">
+                    <div class="size-7 rounded-lg bg-gray-300/50"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- HEADER DESKTOP (oculto en mobile) -->
+        <header class="hidden md:flex shrink-0 bg-white border-b border-gray-100 p-2 px-4 z-30 items-center justify-between animate-pulse">
+            <div class="flex items-center py-2 gap-1.5">
+                <div class="size-4 rounded bg-gray-200"></div>
+                <div class="h-4 w-24 rounded bg-gray-200"></div>
+            </div>
+        </header>
+
+        <!-- MAIN: DASHBOARD SKELETON -->
+        <main class="flex-1 bg-gray-50 p-3 overflow-y-auto animate-pulse">
+            <div class="max-w-4xl mx-auto w-full flex flex-col gap-3">
+
+                <!-- CARD 1: PREVIEW DE PEDIDOS -->
+                <div class="bg-white border border-gray-200 rounded-lg p-2.5">
+                    
+                    <!-- Cabecera -->
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <div class="size-4 rounded bg-gray-200"></div>
+                            <div class="h-3 w-28 rounded bg-gray-200"></div>
+                        </div>
+                        <div class="h-6.5 w-16 rounded-sm bg-gray-200"></div>
+                    </div>
+
+                    <!-- Mini cards de pedidos -->
+                    <div class="flex flex-col gap-2">
+                        @for (item of pedidosMock; track item) {
+                            <div class="flex items-center justify-between p-2.5 bg-gray-50/80 border border-gray-100 rounded-lg">
+                                <!-- Info básica -->
+                                <div class="flex flex-col gap-1.5 min-w-0 pr-2 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <div class="h-2.5 w-8 rounded bg-gray-200"></div>
+                                        <div class="size-1 rounded-full bg-gray-300"></div>
+                                        <div class="h-2.5 w-20 rounded bg-gray-200"></div>
+                                    </div>
+                                    <div class="h-3.5 w-32 rounded bg-gray-200"></div>
+                                </div>
+
+                                <!-- Precio y Acciones -->
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <div class="h-4 w-14 rounded bg-gray-200"></div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="size-8 rounded-sm bg-gray-200"></div>
+                                        <div class="size-8 rounded-sm bg-gray-200"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- CARD 2: BAJO STOCK -->
+                <div class="bg-white border border-gray-200 rounded-lg p-2.5">
+                    
+                    <!-- Cabecera -->
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="size-4 rounded bg-gray-200"></div>
+                        <div class="h-3 w-20 rounded bg-gray-200"></div>
+                    </div>
+
+                    <!-- Lista rápida -->
+                    <div class="flex flex-col gap-2">
+                        @for (item of stockMock; track item) {
+                            <div class="flex items-center justify-between p-2 bg-gray-50/80 border border-gray-100 rounded-lg">
+                                <div class="flex items-center gap-2.5 min-w-0 pr-2 flex-1">
+                                    <div class="size-8 rounded-sm bg-gray-200 shrink-0"></div>
+                                    <div class="flex flex-col gap-1.5 min-w-0">
+                                        <div class="h-3.5 w-28 rounded bg-gray-200"></div>
+                                        <div class="h-2.5 w-14 rounded bg-gray-200/80"></div>
+                                    </div>
+                                </div>
+                                <div class="h-5 w-16 rounded-md bg-gray-200 shrink-0"></div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- OTRAS OPCIONES (Cupones, Portadas, Categorías) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                    @for (item of accesosMock; track item) {
+                        <div class="flex items-center gap-3 bg-white border border-gray-200 p-2.5 rounded-lg">
+                            <div class="size-8.5 rounded-sm bg-gray-200 shrink-0"></div>
+                            <div class="flex flex-col gap-1.5 min-w-0 flex-1">
+                                <div class="h-3.5 w-32 rounded bg-gray-200"></div>
+                                <div class="h-3 w-44 max-w-full rounded bg-gray-100"></div>
+                            </div>
+                            <div class="size-4 rounded bg-gray-200 shrink-0"></div>
+                        </div>
+                    }
+                </div>
+
+                <!-- BOTONES INFERIORES (Ver tienda + Copiar) -->
+                <div class="flex items-stretch gap-2 w-full mt-1 pt-3.5 border-t border-gray-200">
+                    <div class="flex-1 flex items-center gap-3 bg-white border border-gray-200 p-2.5 rounded-lg">
+                        <div class="size-8.5 rounded-sm bg-gray-200 shrink-0"></div>
+                        <div class="h-3.5 w-36 rounded bg-gray-200"></div>
+                    </div>
+                    <div class="shrink-0 flex items-center justify-center bg-white border border-gray-200 px-4 rounded-lg">
+                        <div class="size-4.5 rounded bg-gray-200"></div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- NAVBAR INFERIOR MOBILE (oculta en desktop) -->
+        <nav class="md:hidden w-full bg-white border-t rounded-t-2xl border-gray-200 z-40 shrink-0 pb-[env(safe-area-inset-bottom)] animate-pulse">
+            <div class="max-w-lg mx-auto flex items-center w-full pt-1.5 pb-1">
+                @for (item of mobileNavMock; track item) {
+                    <div class="flex flex-col items-center justify-center gap-1 p-1.5 flex-1">
+                        <div class="size-6 rounded-md bg-gray-200"></div>
+                        <div class="h-2.5 w-10 rounded bg-gray-200 mt-0.5"></div>
+                    </div>
+                }
+            </div>
+        </nav>
+
+    </div>
+</div>

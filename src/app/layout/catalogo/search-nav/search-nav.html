@@ -8,7 +8,7 @@
     
     <div class="w-full max-w-7xl mx-auto px-4 py-2 flex items-center gap-2.5">
         <button (click)="menuService.open()" 
-                class="relative shrink-0 p-2.5 bg-white border border-brand-bg text-brand-text rounded-xl shadow-sm active:scale-90 transition-transform" 
+                class="relative shrink-0 p-2.5 bg-white border border-gray-200 text-brand-text rounded-lg shadow-xs active:scale-90 transition-transform" 
                 aria-label="Ver menú">
             <app-icon name="menu" classes="size-6 fill-current" />
         </button>
@@ -23,9 +23,9 @@
                 readonly
                 placeholder="Buscar productos..."
                 [value]="searchService.query()"
-                class="w-full p-2.5 pl-11 bg-white border border-brand-bg rounded-xl cursor-pointer
+                class="w-full p-2.5 pl-11 bg-white border border-gray-200 rounded-lg shadow-xs cursor-pointer
                     text-brand-text placeholder:text-brand-text/70 placeholder:text-sm
-                    focus:outline-none transition-all duration-300 shadow-sm"
+                    focus:outline-none transition-all duration-300"
             >
 
             @if (searchService.query()) {
@@ -37,12 +37,12 @@
         </div>
 
         <button (click)="cartService.open()" 
-                class="relative shrink-0 p-2.5 bg-white border border-brand-bg text-brand-text rounded-xl shadow-sm active:scale-90 transition-transform" 
+                class="relative shrink-0 p-2.5 bg-white border border-gray-200 text-brand-text rounded-lg shadow-xs active:scale-90 transition-transform" 
                 aria-label="Ver carrito">
             <app-icon name="shopping_cart" classes="size-6 fill-current" />
             
             @if (cartService.totalItems() > 0) {
-                <span class="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-semibold text-white border-2 border-white animate-in zoom-in">
+                <span class="absolute -top-1 -right-1 flex size-5 items-center justify-center rounded-full bg-red-500 text-[10px] font-medium text-white border-2 border-white animate-in zoom-in">
                     {{ cartService.totalItems() }}
                 </span>
             }

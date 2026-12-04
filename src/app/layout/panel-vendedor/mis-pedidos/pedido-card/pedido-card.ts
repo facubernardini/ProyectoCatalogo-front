@@ -55,6 +55,24 @@ export class PedidoCard {
     return p.productos.reduce((total, item) => total + item.cantidad, 0);
   });
 
+  esCorreoArg = computed(() =>
+    this.pedido().metodo_entrega === MetodoEntrega.ENVIO_CORREO_ARG
+  );
+
+  estaImportadoCA = computed(() =>
+    this.esCorreoArg() && !!this.pedido().detalle_envio?.importado_el
+  );
+
+  importarEnvioCorreoArg() {
+    this.pedidosManager.importarEnvioCorreoArg(this.pedido());
+  }
+
+  despacharPedido() {
+    this.pedidosManager.despacharPedido(this.pedido(), (updateStore) => {
+      this.animarYRemover(updateStore);
+    });
+  }
+
   getIconoEntrega(metodo: string): string {
     return this.metodoEntregaIcons[metodo as MetodoEntrega] || 'shop';
   }

@@ -1,12 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal, effect, OnInit, computed } from '@angular/core';
+import { Component, inject, signal, effect, OnInit, computed, viewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { DimensionsDTO, RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { CorreoArgentinoService } from 'src/app/core/services/correo-argentino.service';
 import { APP_CONFIG } from 'src/app/shared/constants/app.constants';
-import { CodigoProvincia, DeliveredType } from 'src/app/shared/enums/correo-argentino.enum';
+import { CodigoProvincia, DeliveredType, ProvinciaOption, PROVINCIAS_CORREO_ARG } from 'src/app/shared/enums/correo-argentino.enum';
 import { MetodoEntrega } from 'src/app/shared/enums/metodo-entrega.enum';
 import { CartService } from 'src/app/shared/services/cart.service';
 import { Icon } from 'src/app/shared/components/icon';
@@ -41,24 +41,26 @@ export class Checkout implements OnInit {
 
   private readonly CONSTANTS = APP_CONFIG;
 
+  readonly provincias = PROVINCIAS_CORREO_ARG;
+
   public readonly MetodoEntrega = MetodoEntrega;
   public readonly DeliveredType = DeliveredType;
 
   tipoEntrega = this.cartService.deliveryMethod;
 
   datosComprador = {
-    email: 'test@asd.com',
-    nombre: 'fa',
-    apellido: 'be',
-    telefono: '2323232323',
+    email: 'juanperez@gmail.com',
+    nombre: 'Juan',
+    apellido: 'Perez',
+    telefono: '2913419502',
     direccion_local: '',
-    calle: 'belgra',
-    numero: '123',
+    calle: 'Chiclana',
+    numero: '1387',
     piso: '',
     depto: '',
-    ciudad: 'pi',
+    ciudad: 'Bahía Blanca',
     provincia: 'B',
-    codigo_postal: '8170'
+    codigo_postal: '8000'
   };
 
   codigoCuponInput = signal('');
@@ -77,6 +79,12 @@ export class Checkout implements OnInit {
   cargandoSucursales = signal(false);
   errorSucursales = signal<string | null>(null);
   provinciaConsultada = signal<string | null>(null);
+
+  // Provincias
+  provinciaInput = viewChild<ElementRef<HTMLInputElement>>('provinciaInput');
+  provinciaSearch = signal('');
+  dropdownProvinciaAbierto = signal(false);
+  private filtrandoProvincia = signal(false);
 
   cpCotizado = signal('');
 
@@ -97,6 +105,19 @@ export class Checkout implements OnInit {
     return this.sucursalesDisponibles().filter(s => s.postalCode.includes(cp));
   });
 
+  provinciasFiltradas = computed(() => {
+    if (!this.filtrandoProvincia()) {
+      return this.provincias;
+    }
+
+    const query = this.normalizarTexto(this.provinciaSearch());
+    if (!query) return this.provincias;
+
+    return this.provincias.filter(p =>
+      this.normalizarTexto(p.nombre).includes(query)
+    );
+  });
+
   constructor() {
     effect(() => {
       const metodo = this.cartService.deliveryMethod();
@@ -108,6 +129,8 @@ export class Checkout implements OnInit {
   }
 
   ngOnInit() {
+    this.sincronizarTextoProvincia();
+
     const cat = this.catalogo();
     if (cat) {
       this.cartService.setCatalogConfig(
@@ -143,7 +166,7 @@ export class Checkout implements OnInit {
       if (!this.datosComprador.provincia) {
         const provinciaInferida = this.inferirProvinciaPorCP(this.datosComprador.codigo_postal);
         if (provinciaInferida) {
-          this.datosComprador.provincia = provinciaInferida;
+          this.establecerProvinciaPorCodigo(provinciaInferida, false);
         }
       }
 
@@ -184,8 +207,9 @@ export class Checkout implements OnInit {
         }
       },
       error: (err) => {
-        this.cargandoSucursales.set(false);
-        this.errorSucursales.set(err.message || 'No pudimos cargar las sucursales.');
+        this.cargandoTarifas.set(false);
+        const mensajeBackend = err.error?.message || err.error?.error;
+        this.errorTarifas.set(mensajeBackend || 'Error al cotizar el envío.');
       }
     });
   }
@@ -195,12 +219,87 @@ export class Checkout implements OnInit {
     this.sucursalSeleccionada.set(encontrada);
   }
 
-  onProvinciaChange(nuevaProvincia: string) {
-    this.datosComprador.provincia = nuevaProvincia;
+  private normalizarTexto(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  private sincronizarTextoProvincia() {
+    const encontrada = this.provincias.find(p => p.codigo === this.datosComprador.provincia);
+    this.provinciaSearch.set(encontrada ? encontrada.nombre : '');
+  }
+
+  establecerProvinciaPorCodigo(codigo: CodigoProvincia | string | null, cargarSucursalesSiAplica = true) {
+    const encontrada = this.provincias.find(p => p.codigo === codigo);
+
+    this.datosComprador.provincia = encontrada ? encontrada.codigo : '';
+    this.provinciaSearch.set(encontrada ? encontrada.nombre : '');
+    this.filtrandoProvincia.set(false);
     this.sucursalSeleccionada.set(null);
 
-    if (this.tarifaSeleccionada()?.deliveredType === DeliveredType.S && nuevaProvincia) {
-      this.cargarSucursales(nuevaProvincia);
+    if (cargarSucursalesSiAplica && this.tarifaSeleccionada()?.deliveredType === DeliveredType.S && encontrada) {
+      this.cargarSucursales(encontrada.codigo);
+    }
+  }
+
+  onProvinciaFocus() {
+    this.filtrandoProvincia.set(false);
+    this.dropdownProvinciaAbierto.set(true);
+  }
+
+  onProvinciaInput(valor: string) {
+    this.provinciaSearch.set(valor);
+    this.filtrandoProvincia.set(true);
+    this.dropdownProvinciaAbierto.set(true);
+
+    if (!valor.trim()) {
+      this.datosComprador.provincia = '';
+      this.sucursalSeleccionada.set(null);
+    }
+  }
+
+  seleccionarProvincia(provincia: ProvinciaOption) {
+    this.dropdownProvinciaAbierto.set(false);
+    this.establecerProvinciaPorCodigo(provincia.codigo, true);
+    this.provinciaInput()?.nativeElement.blur();
+  }
+
+  onProvinciaBlur() {
+    this.dropdownProvinciaAbierto.set(false);
+
+    if (this.filtrandoProvincia()) {
+      const query = this.normalizarTexto(this.provinciaSearch());
+      const coincidenciaExacta = this.provincias.find(p => this.normalizarTexto(p.nombre) === query);
+
+      if (coincidenciaExacta) {
+        this.establecerProvinciaPorCodigo(coincidenciaExacta.codigo, true);
+        return;
+      }
+    }
+
+    // Si escribió texto libre sin elegir una opción válida, restaura la última provincia seleccionada
+    this.filtrandoProvincia.set(false);
+    this.sincronizarTextoProvincia();
+  }
+
+  onProvinciaKeydown(event: KeyboardEvent) {
+    if (event.key === 'Escape') {
+      this.dropdownProvinciaAbierto.set(false);
+      this.filtrandoProvincia.set(false);
+      this.sincronizarTextoProvincia();
+      this.provinciaInput()?.nativeElement.blur();
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const opciones = this.provinciasFiltradas();
+      if (opciones.length > 0) {
+        this.seleccionarProvincia(opciones[0]);
+      }
     }
   }
 
@@ -209,6 +308,7 @@ export class Checkout implements OnInit {
     if (!cp || isNaN(cp)) return null;
 
     if (cp >= 1000 && cp <= 1499) return CodigoProvincia.CABA;
+    if (cp >= 6300 && cp <= 6399) return CodigoProvincia.LA_PAMPA;
     if ((cp >= 1600 && cp <= 1999) || (cp >= 2700 && cp <= 2999) || (cp >= 6000 && cp <= 8199)) return CodigoProvincia.BUENOS_AIRES;
     if (cp >= 2000 && cp <= 2699) return CodigoProvincia.SANTA_FE;
     if (cp >= 3000 && cp <= 3099) return CodigoProvincia.SANTA_FE;
@@ -228,7 +328,6 @@ export class Checkout implements OnInit {
     if (cp >= 5400 && cp <= 5499) return CodigoProvincia.SAN_JUAN;
     if (cp >= 5500 && cp <= 5699) return CodigoProvincia.MENDOZA;
     if (cp >= 5700 && cp <= 5899) return CodigoProvincia.SAN_LUIS;
-    if (cp >= 6300 && cp <= 6399) return CodigoProvincia.LA_PAMPA;
     if (cp >= 8300 && cp <= 8399) return CodigoProvincia.NEUQUEN;
     if (cp >= 8400 && cp <= 8599) return CodigoProvincia.RIO_NEGRO;
     if (cp >= 9000 && cp <= 9299) return CodigoProvincia.CHUBUT;
@@ -251,6 +350,12 @@ export class Checkout implements OnInit {
     }
 
     this.cpCotizado.set(cp);
+
+    // Preselecciona automáticamente la provincia inferida del CP cotizado
+    const provinciaInferida = this.inferirProvinciaPorCP(cp);
+    if (provinciaInferida) {
+      this.establecerProvinciaPorCodigo(provinciaInferida, false);
+    }
 
     const slug = this.catalogo()?.slug || '';
     const items = this.cartService.items();
@@ -275,7 +380,8 @@ export class Checkout implements OnInit {
       },
       error: (err) => {
         this.cargandoTarifas.set(false);
-        this.errorTarifas.set(err.message || 'Error al cotizar.');
+        const mensajeBackend = err.error?.message || err.error?.error;
+        this.errorTarifas.set(mensajeBackend || 'Error al cotizar el envío.');
       }
     });
   }
@@ -344,11 +450,9 @@ export class Checkout implements OnInit {
       .subscribe({
         next: (response) => {
           // Construimos la URL de WhatsApp para pasarla por router state (o reconstruirla en /compras/:id)
-          const whatsappUrl = this.enviarWhatsappYLimpiar(`#${response.numero_pedido}`, metodo);
+          //const whatsappUrl = this.enviarWhatsappYLimpiar(`#${response.numero_pedido}`, metodo);
           this.cartService.limpiarCarrito(true);
-          this.router.navigate(['/compras', response.id], {
-            state: { whatsappUrl, recienCreado: true }
-          });
+          this.router.navigate(['/compras', response.id]);
         },
         error: (err) => {
           console.error('Error al registrar pedido desde checkout:', err);

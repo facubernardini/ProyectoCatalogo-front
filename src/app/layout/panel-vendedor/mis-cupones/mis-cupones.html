@@ -13,7 +13,7 @@
                             (ngModelChange)="onSearchInput($event)"
                             placeholder="Buscar cupón por código..."
                             [disabled]="!hasCupones()"
-                            class="w-full p-3 pl-4 pr-11 bg-white border border-gray-100 rounded-xl outline-none focus:ring focus:ring-brand-accent/20 transition-all text-sm font-medium text-brand-text shadow-sm disabled:opacity-60 disabled:bg-gray-100 disabled:cursor-not-allowed">
+                            class="w-full p-3 pl-4 pr-11 bg-white border border-gray-200 rounded-lg outline-none focus:ring focus:ring-brand-accent/20 transition-all text-sm font-medium text-brand-text disabled:opacity-60 disabled:bg-gray-100 disabled:cursor-not-allowed">
                     
                         @if (isBuscando()) {
                             <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
@@ -74,15 +74,15 @@
                     <!-- LISTADO -->
                     <div class="flex flex-col gap-2 w-full pb-22">
                         @for (cupon of cuponesFiltrados(); track cupon.id) {
-                            <div class="flex items-center gap-2.5 bg-white p-2 rounded-xl border border-gray-100 shadow-xs relative md:hover:shadow-[0_6px_12px_rgb(0,0,0,0.06)] transition-all">
+                            <div class="flex items-center gap-2.5 bg-white p-2 rounded-lg border border-gray-200 relative md:hover:shadow-[0_6px_12px_rgb(0,0,0,0.06)] transition-all">
                                 
-                                <div class="shrink-0 w-14 h-14 bg-brand-bg/60 rounded-xl flex flex-col items-center justify-center text-brand-accent border border-brand-accent/20 px-1 text-center">
+                                <div class="shrink-0 size-12 flex flex-col items-center justify-center text-brand-accent text-center">
                                     @if (cupon.es_porcentaje) {
-                                        <span class="text-lg font-bold leading-none">{{ cupon.descuento }}%</span>
+                                        <span class="text-base font-semibold leading-none">{{ cupon.descuento }}%</span>
                                     } @else {
-                                        <span class="text-[11px] font-bold leading-none tracking-tighter">${{ cupon.descuento }}</span>
+                                        <span class="text-xs font-semibold leading-none tracking-tighter">${{ cupon.descuento }}</span>
                                     }
-                                    <span class="text-[8px] font-bold uppercase tracking-widest mt-0.5 opacity-80">OFF</span>
+                                    <span class="text-[8px] font-semibold uppercase tracking-widest mt-0.5 opacity-80">OFF</span>
                                 </div>
     
                                 <div class="flex-1 min-w-0">
