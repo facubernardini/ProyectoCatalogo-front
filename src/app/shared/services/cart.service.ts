@@ -10,6 +10,27 @@ import { ConfirmService } from 'src/app/core/services/confirm.service';
 import { ToastService } from 'src/app/core/services/toast.service';
 import { MetodoEntrega } from '../enums/metodo-entrega.enum';
 import { MedioPago } from 'src/app/shared/enums/medio-pago.enum';
+import { ResponseAgencyDTO } from 'src/app/core/models/correo-argentino/agencies.model';
+import { RateDTO, DimensionsDTO } from 'src/app/core/models/correo-argentino/rates.model';
+import { CodigoProvincia } from '../enums/correo-argentino.enum';
+
+export interface CorreoEnvioState {
+  cpCotizado: string;
+  provinciaCodigo: CodigoProvincia | null;
+  tarifas: RateDTO[];
+  dimensiones: DimensionsDTO | null;
+  tarifaSeleccionada: RateDTO | null;
+  sucursalSeleccionada: ResponseAgencyDTO | null;
+}
+
+const EMPTY_CORREO_STATE: CorreoEnvioState = {
+  cpCotizado: '',
+  provinciaCodigo: null,
+  tarifas: [],
+  dimensiones: null,
+  tarifaSeleccionada: null,
+  sucursalSeleccionada: null,
+};
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
@@ -18,6 +39,9 @@ export class CartService {
   private cuponServiceBackend = inject(CuponServiceBackend);
   private toastService = inject(ToastService);
   private confirmService = inject(ConfirmService);
+
+  private readonly CORREO_STORAGE_KEY = 'cart_correo_envio';
+  correoEnvio = signal<CorreoEnvioState>(this.loadCorreoFromStorage());
 
   public loadingCupon = signal<boolean>(false);
 
@@ -28,6 +52,14 @@ export class CartService {
   umbralMontoFaltanteEnvioGratis = 80;
 
   catalogConfig = signal<{ costoEnvio: number; envioGratisDesde: number; descuentoEfectivo: number, envioACoordinar: boolean } | null>(null);
+
+  // Correo
+  correoTarifas = computed(() => this.correoEnvio().tarifas);
+  correoTarifaSeleccionada = computed(() => this.correoEnvio().tarifaSeleccionada);
+  correoDimensiones = computed(() => this.correoEnvio().dimensiones);
+  correoSucursalSeleccionada = computed(() => this.correoEnvio().sucursalSeleccionada);
+  correoCpCotizado = computed(() => this.correoEnvio().cpCotizado);
+  correoProvincia = computed(() => this.correoEnvio().provinciaCodigo);
 
   items = computed(() => this.cartItems());
 
@@ -115,10 +147,11 @@ export class CartService {
     return final > 0 ? final : 0;
   });
 
-  hasExtraCharges = computed(() => 
-    this.deliveryMethod() === MetodoEntrega.ENVIO_LOCAL || 
-    !!this.appliedCupon() || 
-    this.cashDiscountAmount() > 0 || 
+  hasExtraCharges = computed(() =>
+    this.deliveryMethod() === MetodoEntrega.ENVIO_LOCAL ||
+    (this.deliveryMethod() === MetodoEntrega.ENVIO_CORREO_ARG && !!this.correoTarifaSeleccionada()) ||
+    !!this.appliedCupon() ||
+    this.cashDiscountAmount() > 0 ||
     this.discountAmount() > 0
   );
 
@@ -148,6 +181,11 @@ export class CartService {
     if (this.deliveryMethod() === MetodoEntrega.ENVIO_LOCAL && !this.esEnvioGratis() && config && !config.envioACoordinar) {
       return base + config.costoEnvio;
     }
+
+    if (this.deliveryMethod() === MetodoEntrega.ENVIO_CORREO_ARG) {
+      return base + (this.correoTarifaSeleccionada()?.price ?? 0);
+    }
+
     return base;
   });
 
@@ -187,6 +225,15 @@ export class CartService {
         if (transferencia && actual?.id !== transferencia.id) {
           this.selectPaymentMethod(transferencia);
         }
+      }
+    });
+
+    effect(() => {
+      const state = this.correoEnvio();
+      if (state.tarifas.length > 0 || state.cpCotizado) {
+        sessionStorage.setItem(this.CORREO_STORAGE_KEY, JSON.stringify(state));
+      } else {
+        sessionStorage.removeItem(this.CORREO_STORAGE_KEY);
       }
     });
   }
@@ -290,6 +337,8 @@ export class CartService {
         },
       ];
     });
+
+    this.limpiarCotizacionCorreo();
   }
 
   sumarUno(presentacionId: number) {
@@ -298,20 +347,25 @@ export class CartService {
         i.presentacionId === presentacionId ? { ...i, cantidad: i.cantidad + 1 } : i
       )
     );
+    this.limpiarCotizacionCorreo();
   }
 
   restarUno(presentacionId: number) {
     this.cartItems.update((prev) =>
-      prev.map((i) =>
-        i.presentacionId === presentacionId ? { ...i, cantidad: i.cantidad - 1 } : i
-      ).filter((i) => i.cantidad > 0)
+      prev
+        .map((i) =>
+          i.presentacionId === presentacionId ? { ...i, cantidad: i.cantidad - 1 } : i
+        )
+        .filter((i) => i.cantidad > 0)
     );
+    this.limpiarCotizacionCorreo();
   }
 
   eliminarItem(presentacionId: number) {
     this.cartItems.update((prev) =>
       prev.filter((i) => i.presentacionId !== presentacionId)
     );
+    this.limpiarCotizacionCorreo();
   }
 
   async limpiarCarrito(silent: boolean = false) {
@@ -388,19 +442,20 @@ export class CartService {
   }
 
   setDeliveryMethod(metodo: MetodoEntrega | null) {
-  this.deliveryMethod.set(metodo);
+    this.deliveryMethod.set(metodo);
 
-  if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
-    const mediosPago = this.adminStore.catalogo()?.medios_pago ?? [];
-    const transferencia = mediosPago.find(
-      mp => mp.nombre.toLowerCase() === MedioPago.TRANSFERENCIA.toLowerCase()
-    );
-
-    if (transferencia) {
-      this.selectPaymentMethod(transferencia);
+    if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
+      const mediosPago = this.adminStore.catalogo()?.medios_pago ?? [];
+      const transferencia = mediosPago.find(
+        mp => mp.nombre.toLowerCase() === MedioPago.TRANSFERENCIA.toLowerCase()
+      );
+      if (transferencia) {
+        this.selectPaymentMethod(transferencia);
+      }
+    } else {
+      this.limpiarCotizacionCorreo();
     }
   }
-}
 
   open() {
     if (this.isOpen()) return;
@@ -414,6 +469,59 @@ export class CartService {
     
     this.isOpen.set(false);
     document.body.style.overflow = 'auto';
+  }
+
+  // Correo
+  private loadCorreoFromStorage(): CorreoEnvioState {
+    try {
+      const raw = sessionStorage.getItem(this.CORREO_STORAGE_KEY);
+      return raw ? { ...EMPTY_CORREO_STATE, ...JSON.parse(raw) } : EMPTY_CORREO_STATE;
+    } catch {
+      return EMPTY_CORREO_STATE;
+    }
+  }
+
+  setCotizacionCorreo(
+    cpCotizado: string,
+    provinciaCodigo: CodigoProvincia | null,
+    tarifas: RateDTO[],
+    dimensiones: DimensionsDTO | null
+  ) {
+    this.correoEnvio.set({
+      cpCotizado,
+      provinciaCodigo,
+      tarifas,
+      dimensiones,
+      tarifaSeleccionada: null,
+      sucursalSeleccionada: null,
+    });
+  }
+
+  selectTarifaCorreo(tarifa: RateDTO | null) {
+    this.correoEnvio.update(prev => ({
+      ...prev,
+      tarifaSeleccionada: tarifa,
+      sucursalSeleccionada: null,
+    }));
+  }
+
+  selectSucursalCorreo(sucursal: ResponseAgencyDTO | null) {
+    this.correoEnvio.update(prev => ({
+      ...prev,
+      sucursalSeleccionada: sucursal,
+    }));
+  }
+
+  setProvinciaCorreo(provinciaCodigo: CodigoProvincia | null) {
+    this.correoEnvio.update(prev => ({
+      ...prev,
+      provinciaCodigo,
+      sucursalSeleccionada: null,
+    }));
+  }
+
+  limpiarCotizacionCorreo() {
+    this.correoEnvio.set(EMPTY_CORREO_STATE);
   }
 
 }

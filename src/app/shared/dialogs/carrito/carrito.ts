@@ -1,5 +1,5 @@
 ﻿import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal, effect } from '@angular/core';
+import { Component, computed, inject, signal, effect, untracked, OnDestroy } from '@angular/core';
 import { Icon } from "@shared/components/icon";
 import { CartService } from '@shared/services/cart.service';
 import { PedidoRealizadoService } from '@shared/services/pedido-realizado.service';
@@ -14,6 +14,11 @@ import { TipoPlanEnum } from '../../enums/tipo-plan.enum';
 import { AuthService } from 'src/app/core/services-backend/auth.ServiceBackend';
 import { MetodoEntrega } from '../../enums/metodo-entrega.enum';
 import { Router } from '@angular/router';
+import { CorreoArgentinoService } from 'src/app/core/services/correo-argentino.service';
+import { DeliveredType } from '../../enums/correo-argentino.enum';
+import { ResponseAgencyDTO } from 'src/app/core/models/correo-argentino/agencies.model';
+import { RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-carrito',
@@ -41,14 +46,17 @@ import { Router } from '@angular/router';
     ])
   ]
 })
-export class Carrito {
+export class Carrito implements OnDestroy {
   public adminStore = inject(AdminStoreService);
   public cartService = inject(CartService);
   public authService = inject(AuthService);
+  public correoArgentinoService = inject(CorreoArgentinoService);
   private pedidoRealizadoService = inject(PedidoRealizadoService);
   private toastService = inject(ToastService);
   private pedidosServiceBackend = inject(PedidosServiceBackend);
   private router = inject(Router);
+
+  public readonly DeliveredType = DeliveredType;
 
   catalogo = this.adminStore.catalogo;
 
@@ -62,6 +70,45 @@ export class Carrito {
 
   itemParaEliminar = signal<number | null>(null);
   private timeoutEliminar: any;
+
+  // Estado UI del cotizador en el carrito
+  cpInput = signal<string>(this.correoArgentinoService.codigoPostal());
+  editandoCP = signal<boolean>(false);
+  cargandoTarifas = signal<boolean>(false);
+  errorTarifas = signal<string | null>(null);
+
+  private recotizarTimeout: ReturnType<typeof setTimeout> | null = null;
+  private cotizacionSub?: Subscription;
+  private firmaAnterior = '';
+
+  sucursalesDisponibles = signal<ResponseAgencyDTO[]>([]);
+  cargandoSucursales = signal<boolean>(false);
+  errorSucursales = signal<string | null>(null);
+  private provinciaConsultada = signal<string | null>(null);
+
+  enviosDomicilio = computed(() =>
+    this.cartService.correoTarifas().filter(r => r.deliveredType === DeliveredType.D)
+  );
+
+  retirosSucursal = computed(() =>
+    this.cartService.correoTarifas().filter(r => r.deliveredType === DeliveredType.S)
+  );
+
+  sucursalesCercanas = computed(() => {
+    const cp = this.cartService.correoCpCotizado().replace(/\D/g, '').slice(0, 4);
+    if (cp.length < 4) return [];
+    return this.sucursalesDisponibles().filter(s => s.postalCode.includes(cp));
+  });
+
+  private itemsFirma = computed(() =>
+    this.cartService.items()
+      .map(i => `${i.presentacionId}:${i.cantidad}`)
+      .join('|')
+  );
+
+  ngOnDestroy() {
+    this.cancelarRecotizacionPendiente();
+  }
 
   constructor() {
     effect(() => {
@@ -78,6 +125,41 @@ export class Carrito {
           this.cartService.setDeliveryMethod(MetodoEntrega.RETIRO);
         }
       }
+    });
+
+    effect(() => {
+      const abierto = this.cartService.isOpen();
+      const esCorreo = this.esCorreoArgentino();
+      const cat = this.catalogo();
+      const firma = this.itemsFirma();
+
+      if (!abierto || !esCorreo || !cat?.ofrece_correo_arg || !firma) {
+        this.cancelarRecotizacionPendiente();
+        if (!firma) this.firmaAnterior = '';
+        return;
+      }
+
+      untracked(() => {
+        const cp = (this.correoArgentinoService.codigoPostal() || this.cpInput()).trim();
+        if (cp) this.cpInput.set(cp);
+
+        const cambioCantidad = this.firmaAnterior !== '' && this.firmaAnterior !== firma;
+        this.firmaAnterior = firma;
+
+        if (cp.length < 4 || this.editandoCP()) return;
+
+        if (cambioCantidad) {
+          // Espera 450ms por si el usuario toca "+" varias veces seguidas
+          this.programarRecotizacion(cp, 450);
+        } else if (
+          this.cartService.correoTarifas().length === 0 &&
+          !this.cargandoTarifas() &&
+          !this.errorTarifas()
+        ) {
+          // Primera cotización automática al abrir o elegir Correo Argentino con CP guardado
+          this.cotizarCorreo(cp);
+        }
+      });
     });
   }
 
@@ -104,6 +186,12 @@ export class Carrito {
     if (!tieneItems || !cumpleMinimo || !metodo) return false;
 
     if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
+      if (this.cargandoTarifas()) return false;
+      const tarifa = this.cartService.correoTarifaSeleccionada();
+      if (!tarifa) return false;
+      if (tarifa.deliveredType === DeliveredType.S && !this.cartService.correoSucursalSeleccionada()) {
+        return false;
+      }
       return true;
     }
 
@@ -169,11 +257,11 @@ export class Carrito {
   }
 
   seleccionarMetodo(metodo: MetodoEntrega) {
+    this.cancelarRecotizacionPendiente();
+    this.editandoCP.set(false);
+    this.errorTarifas.set(null);
+    this.errorSucursales.set(null);
     this.cartService.setDeliveryMethod(metodo);
-
-    if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
-      this.cartService.selectPaymentMethod(null);
-    }
   }
 
   seleccionarPago(mp: any, element: HTMLElement) {
@@ -234,6 +322,19 @@ export class Carrito {
     }
 
     if (this.esCorreoArgentino()) {
+      const tarifa = this.cartService.correoTarifaSeleccionada();
+      if (!tarifa) {
+        this.toastService.show('Cotizá y elegí una opción de Correo Argentino', 'error');
+        document.getElementById('seccion-correo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
+      if (tarifa.deliveredType === DeliveredType.S && !this.cartService.correoSucursalSeleccionada()) {
+        this.toastService.show('Seleccioná la sucursal de Correo Argentino', 'error');
+        document.getElementById('seccion-correo')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
       this.cartService.close();
       this.router.navigate(['/checkout']);
       return;
@@ -410,5 +511,150 @@ export class Carrito {
     setTimeout(() => {
       this.pedidoRealizadoService.open(url); 
     }, 2000);
+  }
+
+  // Correo
+  onCPInput(event: Event) {
+    const valor = (event.target as HTMLInputElement).value.replace(/[^0-9a-zA-Z]/g, '');
+    this.cpInput.set(valor);
+  }
+
+  editarCP() {
+    this.cancelarRecotizacionPendiente();
+    this.editandoCP.set(true);
+    this.errorTarifas.set(null);
+    this.errorSucursales.set(null);
+    this.cartService.limpiarCotizacionCorreo();
+  }
+
+  cotizarCorreo(cpForzado?: string) {
+    const cp = (cpForzado ?? this.cpInput()).trim();
+    if (cp.length < 4) {
+      this.errorTarifas.set('Ingresá un código postal válido.');
+      this.cargandoTarifas.set(false);
+      return;
+    }
+
+    const slug = this.catalogo()?.slug;
+    if (!slug) return;
+
+    if (this.recotizarTimeout) {
+      clearTimeout(this.recotizarTimeout);
+      this.recotizarTimeout = null;
+    }
+    this.cotizacionSub?.unsubscribe();
+
+    this.editandoCP.set(false);
+    this.cargandoTarifas.set(true);
+    this.errorTarifas.set(null);
+    this.errorSucursales.set(null);
+    this.cartService.limpiarCotizacionCorreo();
+
+    const provinciaInferida = this.correoArgentinoService.inferirProvinciaPorCP(cp);
+
+    this.cotizacionSub = this.correoArgentinoService
+      .cotizarCarrito(slug, cp, this.cartService.items(), this.adminStore.productos())
+      .subscribe({
+        next: (res) => {
+          this.cargandoTarifas.set(false);
+          this.firmaAnterior = this.itemsFirma();
+
+          if (res.rates.length > 0) {
+            this.cartService.setCotizacionCorreo(cp, provinciaInferida, res.rates, res.dimensions);
+          } else {
+            this.errorTarifas.set('No hay opciones de envío disponibles para este código postal.');
+          }
+        },
+        error: (err) => {
+          this.cargandoTarifas.set(false);
+          this.errorTarifas.set(
+            err.error?.message || err.error?.error || err.message || 'Error al cotizar el envío.'
+          );
+        },
+      });
+  }
+
+  seleccionarTarifaCorreo(tarifa: RateDTO) {
+    this.cartService.selectTarifaCorreo(tarifa);
+    this.errorSucursales.set(null);
+
+    if (tarifa.deliveredType === DeliveredType.S) {
+      const prov =
+        this.cartService.correoProvincia() ??
+        this.correoArgentinoService.inferirProvinciaPorCP(this.cartService.correoCpCotizado());
+
+      if (prov) {
+        this.cartService.setProvinciaCorreo(prov);
+        this.cargarSucursales(prov);
+      }
+    }
+  }
+
+  cargarSucursales(codigoProvincia: string) {
+    const slug = this.catalogo()?.slug;
+    const prov = codigoProvincia.trim().toUpperCase();
+    if (!slug || prov.length !== 1) return;
+
+    if (this.provinciaConsultada() === prov && this.sucursalesDisponibles().length > 0) {
+      const cercanas = this.sucursalesCercanas();
+      if (cercanas.length === 1) {
+        this.cartService.selectSucursalCorreo(cercanas[0]);
+      }
+      return;
+    }
+
+    this.cargandoSucursales.set(true);
+    this.errorSucursales.set(null);
+    this.sucursalesDisponibles.set([]);
+
+    this.correoArgentinoService.obtenerSucursales(slug, prov).subscribe({
+      next: (sucursales) => {
+        this.cargandoSucursales.set(false);
+        this.provinciaConsultada.set(prov);
+        this.sucursalesDisponibles.set(sucursales);
+
+        const cercanas = this.sucursalesCercanas();
+        if (cercanas.length === 1) {
+          this.cartService.selectSucursalCorreo(cercanas[0]);
+        }
+      },
+      error: (err) => {
+        this.cargandoSucursales.set(false);
+        this.errorSucursales.set(err.error?.message || err.error?.error || 'Error al obtener las sucursales.');
+      },
+    });
+  }
+
+  onSucursalChange(event: Event) {
+    const code = (event.target as HTMLSelectElement).value;
+    const encontrada = this.sucursalesDisponibles().find(s => s.code === code) ?? null;
+    this.cartService.selectSucursalCorreo(encontrada);
+  }
+
+  private cancelarRecotizacionPendiente() {
+    if (this.recotizarTimeout) {
+      clearTimeout(this.recotizarTimeout);
+      this.recotizarTimeout = null;
+    }
+    this.cotizacionSub?.unsubscribe();
+    this.cotizacionSub = undefined;
+    this.cargandoTarifas.set(false);
+  }
+
+  private programarRecotizacion(cp: string, delayMs: number) {
+    if (this.recotizarTimeout) {
+      clearTimeout(this.recotizarTimeout);
+    }
+    this.cotizacionSub?.unsubscribe();
+    this.cotizacionSub = undefined;
+
+    this.errorTarifas.set(null);
+    this.errorSucursales.set(null);
+    this.cargandoTarifas.set(true);
+
+    this.recotizarTimeout = setTimeout(() => {
+      this.recotizarTimeout = null;
+      this.cotizarCorreo(cp);
+    }, delayMs);
   }
 }

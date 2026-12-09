@@ -1,8 +1,8 @@
-import { Component, computed, effect, inject, input, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { CartService } from '@shared/services/cart.service';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { isDominioBase } from 'src/app/core/data/domains.data';
 import { ToastService } from 'src/app/core/services/toast.service';
 import { Icon } from 'src/app/shared/components/icon';
@@ -11,7 +11,6 @@ import { ProductCardIndumentaria } from '../product-card-indumentaria/product-ca
 import { CorreoArgentinoService } from 'src/app/core/services/correo-argentino.service';
 import { RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
 import { DeliveredType } from 'src/app/shared/enums/correo-argentino.enum';
-import { APP_CONFIG } from 'src/app/shared/constants/app.constants';
 
 @Component({
   selector: 'app-producto-detalle',
@@ -37,9 +36,6 @@ export class ProductoDetalle implements OnInit {
   private router = inject(Router);
   private toastService = inject(ToastService);
   private correoArgentinoService = inject(CorreoArgentinoService);
-  private platformId = inject(PLATFORM_ID);
-
-  private readonly CONSTANTS = APP_CONFIG;
 
   slug = input.required<string>();
 
@@ -53,8 +49,10 @@ export class ProductoDetalle implements OnInit {
   
   touchStartX = 0;
 
-  // SEÑALES PARA EL COTIZADOR
-  cpDestino = signal(this.obtenerCPGuardado());
+  // SEÑALES PARA EL COTIZADOR (sincronizadas con CorreoArgentinoService)
+  cpDestino = this.correoArgentinoService.codigoPostal;
+  cpCotizado = signal<string>('');
+  cotizacionesExpandidas = signal<boolean>(true);
   cargandoEnvio = signal(false);
   opcionesEnvio = signal<RateDTO[]>([]);
   errorEnvio = signal<string | null>(null);
@@ -384,11 +382,11 @@ export class ProductoDetalle implements OnInit {
     });
   }
 
-  // --- Cotizador---
+  // --- Cotizador ---
 
   actualizarCP(event: Event) {
     const input = event.target as HTMLInputElement;
-    this.cpDestino.set(input.value);
+    this.correoArgentinoService.actualizarCodigoPostal(input.value);
   }
 
   calcularEnvio() {
@@ -401,8 +399,6 @@ export class ProductoDetalle implements OnInit {
 
     const prod = this.productoActual();
     if (!prod) return;
-
-    this.guardarCPEnStorage(cp);
 
     this.cargandoEnvio.set(true);
     this.errorEnvio.set(null);
@@ -421,28 +417,28 @@ export class ProductoDetalle implements OnInit {
         this.cargandoEnvio.set(false);
         
         if (tarifas.length > 0) {
+          this.cpCotizado.set(cp);
           this.opcionesEnvio.set(tarifas);
+          this.cotizacionesExpandidas.set(true);
         } else {
           this.errorEnvio.set('No hay opciones de envío disponibles para este destino.');
         }
       },
       error: (err) => {
         this.cargandoEnvio.set(false);
-        this.errorEnvio.set(err.error?.error);
+        this.errorEnvio.set(err.error?.error || err.message || 'Error al cotizar el envío.');
       }
     });
   }
 
-  private obtenerCPGuardado(): string {
-    if (isPlatformBrowser(this.platformId)) {
-      return localStorage.getItem(this.CONSTANTS.CP_STORAGE_KEY) || '';
-    }
-    return '';
+  editarCP() {
+    this.opcionesEnvio.set([]);
+    this.errorEnvio.set(null);
+    this.cpCotizado.set('');
+    this.cotizacionesExpandidas.set(true);
   }
 
-  private guardarCPEnStorage(cp: string): void {
-    if (isPlatformBrowser(this.platformId)) {
-      localStorage.setItem(this.CONSTANTS.CP_STORAGE_KEY, cp);
-    }
+  toggleCotizaciones() {
+    this.cotizacionesExpandidas.update(expandido => !expandido);
   }
 }

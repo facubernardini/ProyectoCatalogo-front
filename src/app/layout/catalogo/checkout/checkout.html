@@ -151,7 +151,7 @@
                                 <span class="text-sm font-medium text-black">
                                     Código Postal: <span class="font-normal">{{ datosComprador.codigo_postal }}</span>
                                 </span>
-                                <button (click)="tarifasCorreo.set([]); tarifaSeleccionada.set(null)" 
+                                <button (click)="editarCodigoPostal()"
                                         class="text-gray-600 hover:text-black transition-colors flex items-center bg-transparent border-none cursor-pointer outline-none p-1"
                                         title="Modificar Código Postal">
                                     <app-icon name="edit" classes="size-5 fill-current"></app-icon>
@@ -302,7 +302,7 @@
             </section>
 
             <!-- 2. DATOS SEGÚN SELECCIÓN -->
-            @if (tipoEntrega()) {
+            @if (tipoEntrega() && (tipoEntrega() !== MetodoEntrega.ENVIO_CORREO_ARG || tarifaSeleccionada())) {
                 <section class="animate-in fade-in slide-in-from-top-4 duration-500">
                     <h2 class="text-base uppercase tracking-widest font-normal text-black mb-4">
                         Datos del Comprador
@@ -379,8 +379,8 @@
                             </div>
                         }
 
-                        @if (tipoEntrega() === MetodoEntrega.ENVIO_CORREO_ARG) {                            
-                            <!-- Resto de campos de dirección obligatorios -->
+                        @if (tipoEntrega() === MetodoEntrega.ENVIO_CORREO_ARG && tarifaSeleccionada()) {
+                            <!-- Email (necesario tanto para domicilio como para sucursal) -->
                             <div class="relative w-full sm:col-span-2">
                                 <input 
                                     type="email" 
@@ -397,97 +397,105 @@
                                     Correo
                                 </label>
                             </div>
-                            
-                            <div class="sm:col-span-2 grid grid-cols-3 gap-4">
-                                <div class="relative w-full col-span-2">
+
+                            <!-- Campos de domicilio (solo si eligió envío a domicilio) -->
+                            @if (tarifaSeleccionada()!.deliveredType === DeliveredType.D) {
+                                <div class="sm:col-span-2 grid grid-cols-3 gap-4">
+                                    <div class="relative w-full col-span-2">
+                                        <input 
+                                            type="text" 
+                                            id="calle"
+                                            placeholder=" " 
+                                            [(ngModel)]="datosComprador.calle" 
+                                            class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
+                                        >
+                                        <label 
+                                            for="calle" 
+                                            class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
+                                                peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
+                                                peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
+                                            Calle
+                                        </label>
+                                    </div>
+
+                                    <div class="relative w-full">
+                                        <input 
+                                            type="text" 
+                                            id="numero"
+                                            placeholder=" " 
+                                            [(ngModel)]="datosComprador.numero" 
+                                            class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
+                                        >
+                                        <label 
+                                            for="numero" 
+                                            class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
+                                                peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
+                                                peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
+                                            Número
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="sm:col-span-2 grid grid-cols-2 gap-4">
+                                    <div class="relative w-full">
+                                        <input 
+                                            type="text" 
+                                            id="piso"
+                                            maxlength="3"
+                                            placeholder=" " 
+                                            [(ngModel)]="datosComprador.piso" 
+                                            class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
+                                        >
+                                        <label 
+                                            for="piso" 
+                                            class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
+                                                peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
+                                                peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
+                                            Piso (Opcional)
+                                        </label>
+                                    </div>
+
+                                    <div class="relative w-full">
+                                        <input 
+                                            type="text" 
+                                            id="depto"
+                                            maxlength="3"
+                                            placeholder=" " 
+                                            [(ngModel)]="datosComprador.depto" 
+                                            class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
+                                        >
+                                        <label 
+                                            for="depto" 
+                                            class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
+                                                peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
+                                                peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
+                                            Depto (Opcional)
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="relative w-full sm:col-span-1">
                                     <input 
                                         type="text" 
-                                        id="calle"
+                                        id="ciudad"
                                         placeholder=" " 
-                                        [(ngModel)]="datosComprador.calle" 
+                                        [(ngModel)]="datosComprador.ciudad" 
                                         class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
                                     >
                                     <label 
-                                        for="calle" 
+                                        for="ciudad" 
                                         class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
                                             peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
                                             peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
-                                        Calle
+                                        Ciudad
                                     </label>
                                 </div>
+                            }
 
-                                <div class="relative w-full">
-                                    <input 
-                                        type="text" 
-                                        id="numero"
-                                        placeholder=" " 
-                                        [(ngModel)]="datosComprador.numero" 
-                                        class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
-                                    >
-                                    <label 
-                                        for="numero" 
-                                        class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
-                                            peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
-                                            peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
-                                        Número
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div class="sm:col-span-2 grid grid-cols-2 gap-4">
-                                <div class="relative w-full">
-                                    <input 
-                                        type="text" 
-                                        id="piso"
-                                        placeholder=" " 
-                                        [(ngModel)]="datosComprador.piso" 
-                                        class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
-                                    >
-                                    <label 
-                                        for="piso" 
-                                        class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
-                                            peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
-                                            peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
-                                        Piso (Opcional)
-                                    </label>
-                                </div>
-
-                                <div class="relative w-full">
-                                    <input 
-                                        type="text" 
-                                        id="depto"
-                                        placeholder=" " 
-                                        [(ngModel)]="datosComprador.depto" 
-                                        class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
-                                    >
-                                    <label 
-                                        for="depto" 
-                                        class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
-                                            peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
-                                            peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
-                                        Depto (Opcional)
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div class="relative w-full sm:col-span-1">
-                                <input 
-                                    type="text" 
-                                    id="ciudad"
-                                    placeholder=" " 
-                                    [(ngModel)]="datosComprador.ciudad" 
-                                    class="peer w-full px-4 py-3.5 bg-transparent border border-gray-300 rounded-none text-sm outline-none focus:border-black transition-colors"
-                                >
-                                <label 
-                                    for="ciudad" 
-                                    class="absolute left-3 top-3.5 px-1 bg-white text-sm font-light text-gray-400 transition-all duration-200 pointer-events-none
-                                        peer-focus:-top-2.5 peer-focus:text-xs peer-focus:text-black
-                                        peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:text-xs">
-                                    Ciudad
-                                </label>
-                            </div>
-
-                            <div class="relative w-full sm:col-span-1">
+                            <!-- Provincia (en domicilio ocupa 1 columna junto a Ciudad; en sucursal ocupa las 2 columnas) -->
+                            <div class="relative w-full"
+                                [class.sm:col-span-1]="tarifaSeleccionada()!.deliveredType === DeliveredType.D"
+                                [class.sm:col-span-2]="tarifaSeleccionada()!.deliveredType === DeliveredType.S">
                                 <input 
                                     #provinciaInput
                                     type="text" 
@@ -610,8 +618,16 @@
                         </div>
                     }
 
-                    <div class="flex justify-between items-center">
-                        <span>Envío</span>
+                    <div class="flex justify-between items-start">
+                        <div class="flex flex-col">
+                            <span>Envío</span>
+                            @if (tipoEntrega() === MetodoEntrega.ENVIO_CORREO_ARG && tarifaSeleccionada(); as tarifa) {
+                                <span class="text-xs text-gray-400">
+                                    {{ tarifa.productType === 'CP' ? 'Clásico' : 'Expreso' }} {{ tarifa.deliveredType === DeliveredType.D ? 'a domicilio' : 'a sucursal' }}
+                                </span>
+                            }
+                        </div>
+
                         @if (obtenerCostoEnvio() > 0) {
                             <span class="text-black">${{ obtenerCostoEnvio() | number:'1.0-0' }}</span>
                         } @else {

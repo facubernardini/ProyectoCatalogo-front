@@ -182,7 +182,7 @@ export class PedidoPreview implements OnInit, OnDestroy {
   }
 
   obtenerNombreTipoEnvio(tipo: ProductType): string {
-    return tipo === ProductType.EP ? 'Paq.ar Expreso' : 'Paq.ar Clásico';
+    return tipo === ProductType.EP ? 'Expreso' : 'Clásico';
   }
 
   obtenerNombreProvincia(codigo: CodigoProvincia): string {

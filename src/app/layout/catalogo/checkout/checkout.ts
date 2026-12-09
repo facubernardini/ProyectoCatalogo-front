@@ -1,11 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal, effect, OnInit, computed, viewChild, ElementRef } from '@angular/core';
+import { Component, inject, signal, OnInit, computed, viewChild, ElementRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { DimensionsDTO, RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
+import { RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { CorreoArgentinoService } from 'src/app/core/services/correo-argentino.service';
-import { APP_CONFIG } from 'src/app/shared/constants/app.constants';
 import { CodigoProvincia, DeliveredType, ProvinciaOption, PROVINCIAS_CORREO_ARG } from 'src/app/shared/enums/correo-argentino.enum';
 import { MetodoEntrega } from 'src/app/shared/enums/metodo-entrega.enum';
 import { CartService } from 'src/app/shared/services/cart.service';
@@ -36,10 +35,7 @@ export class Checkout implements OnInit {
   private pedidoRealizadoService = inject(PedidoRealizadoService);
 
   catalogo = this.adminStore.catalogo;
-  
   isSubmitting = signal(false);
-
-  private readonly CONSTANTS = APP_CONFIG;
 
   readonly provincias = PROVINCIAS_CORREO_ARG;
 
@@ -49,10 +45,10 @@ export class Checkout implements OnInit {
   tipoEntrega = this.cartService.deliveryMethod;
 
   datosComprador = {
-    email: 'juanperez@gmail.com',
+    email: 'facubernardini@hotmail.com',
     nombre: 'Juan',
     apellido: 'Perez',
-    telefono: '2913419502',
+    telefono: '2923531536',
     direccion_local: '',
     calle: 'Chiclana',
     numero: '1387',
@@ -65,16 +61,19 @@ export class Checkout implements OnInit {
 
   codigoCuponInput = signal('');
   mostrarInputCupon = signal(false);
-  
-  dimensionesCotizadas = signal<DimensionsDTO | null>(null);
 
-  // Tarifas de envio
-  tarifasCorreo = signal<RateDTO[]>([]);
+  // Estado compartido con CartService (sobrevive a la navegación desde el carrito)
+  dimensionesCotizadas = this.cartService.correoDimensiones;
+  tarifasCorreo = this.cartService.correoTarifas;
+  tarifaSeleccionada = this.cartService.correoTarifaSeleccionada;
+  cpCotizado = this.cartService.correoCpCotizado;
+  sucursalSeleccionada = this.cartService.correoSucursalSeleccionada;
+  sucursalSeleccionadaId = computed(() => this.sucursalSeleccionada()?.code ?? null);
+
+  // Estado local de carga/error de red
   cargandoTarifas = signal(false);
   errorTarifas = signal<string | null>(null);
-  tarifaSeleccionada = signal<RateDTO | null>(null);
 
-  // Sucursales para retirar paquete
   sucursalesDisponibles = signal<ResponseAgencyDTO[]>([]);
   cargandoSucursales = signal(false);
   errorSucursales = signal<string | null>(null);
@@ -86,18 +85,13 @@ export class Checkout implements OnInit {
   dropdownProvinciaAbierto = signal(false);
   private filtrandoProvincia = signal(false);
 
-  cpCotizado = signal('');
+  enviosDomicilio = computed(() =>
+    this.tarifasCorreo().filter(rate => rate.deliveredType === DeliveredType.D)
+  );
 
-  sucursalSeleccionada = signal<ResponseAgencyDTO | null>(null);
-  sucursalSeleccionadaId = computed(() => this.sucursalSeleccionada()?.code ?? null);
-
-  enviosDomicilio = computed(() => {
-    return this.tarifasCorreo().filter(rate => rate.deliveredType === DeliveredType.D);
-  });
-
-  retirosSucursal = computed(() => {
-    return this.tarifasCorreo().filter(rate => rate.deliveredType === DeliveredType.S);
-  });
+  retirosSucursal = computed(() =>
+    this.tarifasCorreo().filter(rate => rate.deliveredType === DeliveredType.S)
+  );
 
   sucursalesCercanas = computed(() => {
     const cp = this.cpCotizado().replace(/\D/g, '').slice(0, 4);
@@ -118,33 +112,45 @@ export class Checkout implements OnInit {
     );
   });
 
-  constructor() {
-    effect(() => {
-      const metodo = this.cartService.deliveryMethod();
-      if (metodo !== MetodoEntrega.ENVIO_CORREO_ARG) {
-        this.tarifaSeleccionada.set(null);
-        this.sucursalSeleccionada.set(null);
-      }
-    });
-  }
-
   ngOnInit() {
-    this.sincronizarTextoProvincia();
-
     const cat = this.catalogo();
     if (cat) {
       this.cartService.setCatalogConfig(
-        cat.costo_envio ?? 0, 
-        cat.envio_gratis_desde ?? 0, 
-        cat.descuento_en_efectivo ?? 0, 
+        cat.costo_envio ?? 0,
+        cat.envio_gratis_desde ?? 0,
+        cat.descuento_en_efectivo ?? 0,
         cat.envio_a_coordinar ?? false
       );
     }
 
-    const savedCP = localStorage.getItem(this.CONSTANTS.CP_STORAGE_KEY);
-    if (savedCP && savedCP.trim().length >= 4) {
-      this.datosComprador.codigo_postal = savedCP.trim();
-      
+    // Caso 1: Ya viene cotizado (y posiblemente con tarifa/sucursal elegida) desde el carrito
+    const cpYaCotizado = this.cpCotizado();
+    if (this.tipoEntrega() === MetodoEntrega.ENVIO_CORREO_ARG && cpYaCotizado && this.tarifasCorreo().length > 0) {
+      this.datosComprador.codigo_postal = cpYaCotizado;
+
+      const prov =
+        this.cartService.correoProvincia() ??
+        this.cotizadorService.inferirProvinciaPorCP(cpYaCotizado);
+
+      if (prov) {
+        this.establecerProvinciaPorCodigo(prov, false, true);
+
+        if (this.tarifaSeleccionada()?.deliveredType === DeliveredType.S) {
+          this.cargarSucursales(prov, true);
+        }
+      } else {
+        this.sincronizarTextoProvincia();
+      }
+      return;
+    }
+
+    this.sincronizarTextoProvincia();
+
+    // Caso 2: Llegó directo a /checkout sin cotizar previamente en el carrito
+    const savedCP = this.cotizadorService.codigoPostal().trim();
+    if (savedCP.length >= 4) {
+      this.datosComprador.codigo_postal = savedCP;
+
       if (cat?.ofrece_correo_arg) {
         this.cotizarCorreoArgentino();
       }
@@ -156,15 +162,26 @@ export class Checkout implements OnInit {
   }
 
   seleccionarEntrega(tipo: MetodoEntrega | null) {
+    this.errorTarifas.set(null);
+    this.errorSucursales.set(null);
     this.cartService.setDeliveryMethod(tipo);
   }
 
+  editarCodigoPostal() {
+    this.errorTarifas.set(null);
+    this.errorSucursales.set(null);
+    this.cartService.limpiarCotizacionCorreo();
+  }
+
   seleccionarTarifaCorreo(tarifa: RateDTO) {
-    this.tarifaSeleccionada.set(tarifa);
+    this.cartService.selectTarifaCorreo(tarifa);
+    this.errorSucursales.set(null);
 
     if (tarifa.deliveredType === DeliveredType.S) {
       if (!this.datosComprador.provincia) {
-        const provinciaInferida = this.inferirProvinciaPorCP(this.datosComprador.codigo_postal);
+        const provinciaInferida = this.cotizadorService.inferirProvinciaPorCP(
+          this.cpCotizado() || this.datosComprador.codigo_postal
+        );
         if (provinciaInferida) {
           this.establecerProvinciaPorCodigo(provinciaInferida, false);
         }
@@ -173,26 +190,37 @@ export class Checkout implements OnInit {
       if (this.datosComprador.provincia) {
         this.cargarSucursales(this.datosComprador.provincia);
       }
-    } else {
-      this.sucursalSeleccionada.set(null);
     }
   }
 
-  cargarSucursales(codigoProvincia: string) {
+  limpiarTarifaSeleccionada() {
+    this.errorSucursales.set(null);
+    this.cartService.selectTarifaCorreo(null);
+  }
+
+  cargarSucursales(codigoProvincia: string, preservarSeleccion = false) {
     const slug = this.catalogo()?.slug;
     const prov = codigoProvincia.trim().toUpperCase();
     if (!slug || prov.length !== 1) return;
 
+    const sucursalPrevia = preservarSeleccion ? this.sucursalSeleccionada() : null;
+
     if (this.provinciaConsultada() === prov && this.sucursalesDisponibles().length > 0) {
       const cercanas = this.sucursalesCercanas();
-      this.sucursalSeleccionada.set(cercanas.length === 1 ? cercanas[0] : null);
+      if (sucursalPrevia && cercanas.some(s => s.code === sucursalPrevia.code)) {
+        return;
+      }
+      this.cartService.selectSucursalCorreo(cercanas.length === 1 ? cercanas[0] : null);
       return;
     }
 
     this.cargandoSucursales.set(true);
     this.errorSucursales.set(null);
     this.sucursalesDisponibles.set([]);
-    this.sucursalSeleccionada.set(null);
+
+    if (!preservarSeleccion) {
+      this.cartService.selectSucursalCorreo(null);
+    }
 
     this.cotizadorService.obtenerSucursales(slug, prov).subscribe({
       next: (sucursales) => {
@@ -200,23 +228,31 @@ export class Checkout implements OnInit {
         this.provinciaConsultada.set(prov);
         this.sucursalesDisponibles.set(sucursales);
 
-        // Si hay una sola sucursal exacta para su CP, la preselecciona automáticamente
         const cercanas = this.sucursalesCercanas();
-        if (cercanas.length === 1) {
-          this.sucursalSeleccionada.set(cercanas[0]);
+
+        // Mantiene la sucursal elegida en el carrito si sigue siendo válida para el CP actual
+        if (sucursalPrevia) {
+          const coincidencia = cercanas.find(s => s.code === sucursalPrevia.code);
+          if (coincidencia) {
+            this.cartService.selectSucursalCorreo(coincidencia);
+            return;
+          }
         }
+
+        // Si hay una sola sucursal exacta para su CP, la preselecciona automáticamente
+        this.cartService.selectSucursalCorreo(cercanas.length === 1 ? cercanas[0] : null);
       },
       error: (err) => {
-        this.cargandoTarifas.set(false);
+        this.cargandoSucursales.set(false);
         const mensajeBackend = err.error?.message || err.error?.error;
-        this.errorTarifas.set(mensajeBackend || 'Error al cotizar el envío.');
+        this.errorSucursales.set(mensajeBackend || 'Error al obtener las sucursales.');
       }
     });
   }
 
   onSucursalChange(code: string) {
     const encontrada = this.sucursalesDisponibles().find(s => s.code === code) ?? null;
-    this.sucursalSeleccionada.set(encontrada);
+    this.cartService.selectSucursalCorreo(encontrada);
   }
 
   private normalizarTexto(texto: string): string {
@@ -232,13 +268,20 @@ export class Checkout implements OnInit {
     this.provinciaSearch.set(encontrada ? encontrada.nombre : '');
   }
 
-  establecerProvinciaPorCodigo(codigo: CodigoProvincia | string | null, cargarSucursalesSiAplica = true) {
+  establecerProvinciaPorCodigo(
+    codigo: CodigoProvincia | string | null,
+    cargarSucursalesSiAplica = true,
+    preservarSucursal = false
+  ) {
     const encontrada = this.provincias.find(p => p.codigo === codigo);
 
     this.datosComprador.provincia = encontrada ? encontrada.codigo : '';
     this.provinciaSearch.set(encontrada ? encontrada.nombre : '');
     this.filtrandoProvincia.set(false);
-    this.sucursalSeleccionada.set(null);
+
+    if (!preservarSucursal) {
+      this.cartService.setProvinciaCorreo(encontrada ? encontrada.codigo : null);
+    }
 
     if (cargarSucursalesSiAplica && this.tarifaSeleccionada()?.deliveredType === DeliveredType.S && encontrada) {
       this.cargarSucursales(encontrada.codigo);
@@ -257,7 +300,7 @@ export class Checkout implements OnInit {
 
     if (!valor.trim()) {
       this.datosComprador.provincia = '';
-      this.sucursalSeleccionada.set(null);
+      this.cartService.setProvinciaCorreo(null);
     }
   }
 
@@ -303,45 +346,6 @@ export class Checkout implements OnInit {
     }
   }
 
-  private inferirProvinciaPorCP(cpRaw: string): CodigoProvincia | null {
-    const cp = Number(cpRaw.replace(/\D/g, '').slice(0, 4));
-    if (!cp || isNaN(cp)) return null;
-
-    if (cp >= 1000 && cp <= 1499) return CodigoProvincia.CABA;
-    if (cp >= 6300 && cp <= 6399) return CodigoProvincia.LA_PAMPA;
-    if ((cp >= 1600 && cp <= 1999) || (cp >= 2700 && cp <= 2999) || (cp >= 6000 && cp <= 8199)) return CodigoProvincia.BUENOS_AIRES;
-    if (cp >= 2000 && cp <= 2699) return CodigoProvincia.SANTA_FE;
-    if (cp >= 3000 && cp <= 3099) return CodigoProvincia.SANTA_FE;
-    if (cp >= 3100 && cp <= 3299) return CodigoProvincia.ENTRE_RIOS;
-    if (cp >= 3300 && cp <= 3399) return CodigoProvincia.MISIONES;
-    if (cp >= 3400 && cp <= 3499) return CodigoProvincia.CORRIENTES;
-    if (cp >= 3500 && cp <= 3599) return CodigoProvincia.CHACO;
-    if (cp >= 3600 && cp <= 3699) return CodigoProvincia.FORMOSA;
-    if (cp >= 3700 && cp <= 3799) return CodigoProvincia.CHACO;
-    if (cp >= 4000 && cp <= 4199) return CodigoProvincia.TUCUMAN;
-    if (cp >= 4200 && cp <= 4399) return CodigoProvincia.SANTIAGO_DEL_ESTERO;
-    if (cp >= 4400 && cp <= 4599) return CodigoProvincia.SALTA;
-    if (cp >= 4600 && cp <= 4699) return CodigoProvincia.JUJUY;
-    if (cp >= 4700 && cp <= 4799) return CodigoProvincia.CATAMARCA;
-    if (cp >= 5000 && cp <= 5299) return CodigoProvincia.CORDOBA;
-    if (cp >= 5300 && cp <= 5399) return CodigoProvincia.LA_RIOJA;
-    if (cp >= 5400 && cp <= 5499) return CodigoProvincia.SAN_JUAN;
-    if (cp >= 5500 && cp <= 5699) return CodigoProvincia.MENDOZA;
-    if (cp >= 5700 && cp <= 5899) return CodigoProvincia.SAN_LUIS;
-    if (cp >= 8300 && cp <= 8399) return CodigoProvincia.NEUQUEN;
-    if (cp >= 8400 && cp <= 8599) return CodigoProvincia.RIO_NEGRO;
-    if (cp >= 9000 && cp <= 9299) return CodigoProvincia.CHUBUT;
-    if (cp >= 9300 && cp <= 9409) return CodigoProvincia.SANTA_CRUZ;
-    if (cp >= 9410 && cp <= 9429) return CodigoProvincia.TIERRA_DEL_FUEGO;
-
-    return null;
-  }
-
-  limpiarTarifaSeleccionada() {
-    this.tarifaSeleccionada.set(null);
-    this.sucursalSeleccionada.set(null);
-  }
-
   cotizarCorreoArgentino() {
     const cp = String(this.datosComprador.codigo_postal).trim();
     if (!cp || cp.length < 4) {
@@ -349,10 +353,10 @@ export class Checkout implements OnInit {
       return;
     }
 
-    this.cpCotizado.set(cp);
+    this.cotizadorService.actualizarCodigoPostal(cp);
 
     // Preselecciona automáticamente la provincia inferida del CP cotizado
-    const provinciaInferida = this.inferirProvinciaPorCP(cp);
+    const provinciaInferida = this.cotizadorService.inferirProvinciaPorCP(cp);
     if (provinciaInferida) {
       this.establecerProvinciaPorCodigo(provinciaInferida, false);
     }
@@ -363,17 +367,15 @@ export class Checkout implements OnInit {
 
     this.cargandoTarifas.set(true);
     this.errorTarifas.set(null);
-    this.tarifasCorreo.set([]);
-    this.tarifaSeleccionada.set(null);
-    this.sucursalSeleccionada.set(null);
-    this.dimensionesCotizadas.set(null);
+    this.errorSucursales.set(null);
+    this.cartService.limpiarCotizacionCorreo();
 
     this.cotizadorService.cotizarCarrito(slug, cp, items, productos).subscribe({
       next: (res) => {
         this.cargandoTarifas.set(false);
         if (res.rates.length > 0) {
-          this.tarifasCorreo.set(res.rates);
-          this.dimensionesCotizadas.set(res.dimensions);
+          const provinciaFinal = (this.datosComprador.provincia as CodigoProvincia) || provinciaInferida;
+          this.cartService.setCotizacionCorreo(cp, provinciaFinal, res.rates, res.dimensions);
         } else {
           this.errorTarifas.set('No hay envíos disponibles para este destino.');
         }
@@ -396,7 +398,6 @@ export class Checkout implements OnInit {
 
   removerCupon() {
     this.cartService.removerCupon();
-    
     this.codigoCuponInput.set('');
     this.mostrarInputCupon.set(true);
   }
@@ -409,7 +410,7 @@ export class Checkout implements OnInit {
         return 0;
       }
       return config.costoEnvio || 0;
-    } 
+    }
     if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
       const tarifa = this.tarifaSeleccionada();
       return tarifa ? tarifa.price : 0;
@@ -418,9 +419,6 @@ export class Checkout implements OnInit {
   }
 
   obtenerTotalFinal(): number {
-    // Usamos el totalBase (con todos los descuentos aplicados, incluyendo cupón y efectivo)
-    // PERO no le sumamos el costoEnvio local (porque ya se encarga el cartService de eso en totalFinal si es envío local)
-    // Entonces, calculamos manualmente: priceAfterAllDiscounts + nuestro cálculo dinámico de envío
     const totalBase = this.cartService.priceAfterAllDiscounts();
     return totalBase + this.obtenerCostoEnvio();
   }
@@ -449,8 +447,6 @@ export class Checkout implements OnInit {
       .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: (response) => {
-          // Construimos la URL de WhatsApp para pasarla por router state (o reconstruirla en /compras/:id)
-          //const whatsappUrl = this.enviarWhatsappYLimpiar(`#${response.numero_pedido}`, metodo);
           this.cartService.limpiarCarrito(true);
           this.router.navigate(['/compras', response.id]);
         },
@@ -546,7 +542,7 @@ export class Checkout implements OnInit {
   private construirPayloadPedido(catalogoId: number, metodo: MetodoEntrega): CrearPedidoRequest {
     const { nombre, apellido, telefono, direccion_local } = this.datosComprador;
     const cupon = this.cartService.appliedCupon();
-    
+
     const esEnvioLocal = metodo === MetodoEntrega.ENVIO_LOCAL;
     const esCorreoArg = metodo === MetodoEntrega.ENVIO_CORREO_ARG;
 
@@ -582,23 +578,26 @@ export class Checkout implements OnInit {
 
   private construirDetalleEnvio(): DetalleEnvioRequest {
     const tarifa = this.tarifaSeleccionada()!;
-    const dimensiones = this.dimensionesCotizadas()!; // <-- signal donde guardaste response.dimensions
+    const dimensiones = this.dimensionesCotizadas()!;
     const esDomicilio = tarifa.deliveredType === DeliveredType.D;
     const { email, calle, numero, piso, depto, ciudad, provincia, codigo_postal } = this.datosComprador;
+    const sucursal = this.sucursalSeleccionada();
 
     return {
       destinatario_email: email.trim(),
       calle: esDomicilio ? calle.trim() : null,
       numero: esDomicilio ? numero.trim() : null,
-      piso: esDomicilio ? (piso.trim() || null) : null,
-      depto: esDomicilio ? (depto.trim() || null) : null,
-      ciudad: esDomicilio ? ciudad.trim() : (ciudad.trim() || null),
+      piso: esDomicilio ? (piso.trim().slice(0, 3) || null) : null,
+      depto: esDomicilio ? (depto.trim().slice(0, 3) || null) : null,
+      ciudad: esDomicilio
+        ? ciudad.trim()
+        : (sucursal?.locality || sucursal?.city || ciudad.trim() || null),
       provincia_codigo: provincia as CodigoProvincia,
       codigo_postal: codigo_postal.trim(),
       tipo_envio: tarifa.productType,
       envio_a: tarifa.deliveredType,
       sucursal_id: !esDomicilio ? this.sucursalSeleccionadaId() : null,
-      sucursal_nombre: !esDomicilio ? (this.sucursalSeleccionada()?.name ?? null) : null,
+      sucursal_nombre: !esDomicilio ? (sucursal?.name ?? null) : null,
       peso_total_gr: Math.ceil(dimensiones.weight),
       alto_total_cm: Math.ceil(dimensiones.height),
       ancho_total_cm: Math.ceil(dimensiones.width),

@@ -233,8 +233,16 @@
                                         </div>
                                     </div>
 
-                                    <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wide shrink-0">
-                                        A cotizar
+                                    <span class="text-xs font-bold shrink-0"
+                                        [class.text-gray-800]="!!cartService.correoTarifaSeleccionada()"
+                                        [class.text-gray-500]="!cartService.correoTarifaSeleccionada()"
+                                        [class.uppercase]="!cartService.correoTarifaSeleccionada()"
+                                        [class.text-[10px]]="!cartService.correoTarifaSeleccionada()">
+                                        @if (cartService.correoTarifaSeleccionada(); as tarifa) {
+                                            +${{ tarifa.price | number:'1.0-0' }}
+                                        } @else {
+                                            A cotizar
+                                        }
                                     </span>
                                 </button>
                             }
@@ -247,6 +255,192 @@
                         </div>
                     }
                 </div>
+
+                @if (esCorreoArgentino()) {
+                    <div id="seccion-correo" class="mt-1 mb-4 flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-4 duration-300 ease-out">
+
+                        @if (editandoCP() || (cartService.correoTarifas().length === 0 && !cargandoTarifas())) {
+                            <!-- INPUT DE CP -->
+                            <div class="flex flex-col gap-1.5">
+                                <label class="text-xs font-medium uppercase tracking-wider text-gray-800">
+                                    Código Postal de destino
+                                </label>
+                                <div class="flex gap-2">
+                                    <input type="text"
+                                        inputmode="numeric"
+                                        maxlength="8"
+                                        [value]="cpInput()"
+                                        (input)="onCPInput($event)"
+                                        (keydown.enter)="cotizarCorreo()"
+                                        placeholder="Ej: 8000"
+                                        class="flex-1 min-w-0 p-2 text-sm bg-white border border-gray-200 rounded-md focus:border-gray-400 outline-none transition-all text-gray-800 font-medium">
+
+                                    <button type="button"
+                                            (click)="cotizarCorreo()"
+                                            [disabled]="cargandoTarifas() || cpInput().trim().length < 4"
+                                            class="relative shrink-0 min-w-22 flex items-center justify-center px-4 bg-brand-accent text-brand-contrast text-xs uppercase tracking-wider font-medium rounded-md transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed">
+                                        <span [class.invisible]="cargandoTarifas()">Cotizar</span>
+                                        @if (cargandoTarifas()) {
+                                            <span class="absolute inset-0 flex items-center justify-center">
+                                                <span class="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                            </span>
+                                        }
+                                    </button>
+                                </div>
+
+                                @if (errorTarifas(); as err) {
+                                    <p class="text-xs text-red-600 mt-0.5">{{ err }}</p>
+                                }
+                            </div>
+
+                        } @else if (cargandoTarifas()) {
+                            <!-- ESTADO DE RECOTIZACIÓN AUTOMÁTICA -->
+                            <div class="flex items-center justify-between px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
+                                <span class="text-xs text-gray-600">
+                                    Envío a CP: <strong class="font-semibold text-gray-800">{{ cpInput() }}</strong>
+                                </span>
+                                <button type="button"
+                                        (click)="editarCP()"
+                                        class="flex items-center gap-1 text-xs font-medium text-gray-600 md:hover:text-gray-900 transition-colors cursor-pointer">
+                                    <app-icon name="edit" classes="size-4 fill-current" />
+                                    <span>Cambiar</span>
+                                </button>
+                            </div>
+
+                            <div class="p-4 border border-gray-200 rounded-md bg-gray-50/70 flex items-center justify-center gap-2.5 animate-in fade-in duration-200">
+                                <span class="size-4 border-2 border-gray-300 border-t-brand-accent rounded-full animate-spin shrink-0"></span>
+                                <span class="text-xs font-medium text-gray-600">
+                                    Actualizando opciones de envío...
+                                </span>
+                            </div>
+
+                        } @else {
+                            <!-- CP COTIZADO + LÁPIZ PARA EDITAR -->
+                            <div class="flex items-center justify-between px-3 py-2 bg-gray-50 border border-gray-200 rounded-md">
+                                <span class="text-xs text-gray-600">
+                                    Envío a CP: <strong class="font-semibold text-gray-800">{{ cartService.correoCpCotizado() }}</strong>
+                                </span>
+                                <button type="button"
+                                        (click)="editarCP()"
+                                        class="flex items-center gap-1 text-xs font-medium text-gray-600 md:hover:text-gray-900 transition-colors cursor-pointer"
+                                        title="Cambiar código postal">
+                                    <app-icon name="edit" classes="size-4 fill-current" />
+                                    <span>Cambiar</span>
+                                </button>
+                            </div>
+
+                            <!-- OPCIONES DE ENVÍO (DOMICILIO Y SUCURSAL) -->
+                            <div class="flex flex-col gap-3">
+                                @if (enviosDomicilio().length > 0) {
+                                    <div class="flex flex-col gap-1.5">
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                            Envío a domicilio
+                                        </span>
+                                        @for (rate of enviosDomicilio(); track rate.productType) {
+                                            @let seleccionada = cartService.correoTarifaSeleccionada()?.deliveredType === rate.deliveredType && cartService.correoTarifaSeleccionada()?.productType === rate.productType;
+                                            <button type="button"
+                                                    (click)="seleccionarTarifaCorreo(rate)"
+                                                    [class.border-gray-400]="seleccionada"
+                                                    [class.bg-gray-100]="seleccionada"
+                                                    [class.border-gray-200]="!seleccionada"
+                                                    [class.bg-white]="!seleccionada"
+                                                    class="w-full px-3 py-2.5 border rounded-md flex items-center justify-between text-left transition-all active:scale-99 md:hover:border-gray-400 outline-none">
+                                                <div class="flex flex-col">
+                                                    <span class="text-xs font-bold text-gray-800 leading-none">
+                                                        {{ rate.productType === 'CP' ? 'Clásico a domicilio' : 'Expreso a domicilio' }}
+                                                    </span>
+                                                    <span class="text-[11px] text-gray-500 mt-1 leading-tight">
+                                                        Llega entre {{ rate.deliveryTimeMin }} y {{ rate.deliveryTimeMax }} días hábiles
+                                                    </span>
+                                                </div>
+                                                <span class="text-xs font-bold text-gray-800 shrink-0 ml-2">
+                                                    ${{ rate.price | number:'1.0-0' }}
+                                                </span>
+                                            </button>
+                                        }
+                                    </div>
+                                }
+
+                                @if (retirosSucursal().length > 0) {
+                                    <div class="flex flex-col gap-1.5">
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                            Retiro por sucursal
+                                        </span>
+                                        @for (rate of retirosSucursal(); track rate.productType) {
+                                            @let seleccionada = cartService.correoTarifaSeleccionada()?.deliveredType === rate.deliveredType && cartService.correoTarifaSeleccionada()?.productType === rate.productType;
+                                            <button type="button"
+                                                    (click)="seleccionarTarifaCorreo(rate)"
+                                                    [class.border-gray-400]="seleccionada"
+                                                    [class.bg-gray-100]="seleccionada"
+                                                    [class.border-gray-200]="!seleccionada"
+                                                    [class.bg-white]="!seleccionada"
+                                                    class="w-full px-3 py-2.5 border rounded-md flex items-center justify-between text-left transition-all active:scale-99 md:hover:border-gray-400 outline-none">
+                                                <div class="flex flex-col">
+                                                    <span class="text-xs font-bold text-gray-800 leading-none">
+                                                        {{ rate.productType === 'CP' ? 'Clásico a sucursal' : 'Expreso a sucursal' }}
+                                                    </span>
+                                                    <span class="text-[11px] text-gray-500 mt-1 leading-tight">
+                                                        Llega entre {{ rate.deliveryTimeMin }} y {{ rate.deliveryTimeMax }} días hábiles
+                                                    </span>
+                                                </div>
+                                                <span class="text-xs font-bold text-gray-800 shrink-0 ml-2">
+                                                    ${{ rate.price | number:'1.0-0' }}
+                                                </span>
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- SELECTOR DE SUCURSAL (si eligió Retiro por sucursal) -->
+                            @if (cartService.correoTarifaSeleccionada()?.deliveredType === DeliveredType.S) {
+                                <div class="flex flex-col gap-1.5 pt-1 animate-in fade-in slide-in-from-top-1 duration-200">
+                                    <label for="carritoSucursalSelect" class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+                                        Sucursal de retiro
+                                    </label>
+
+                                    @if (cargandoSucursales()) {
+                                        <div class="p-2.5 border border-gray-200 rounded-md bg-gray-50 text-xs text-gray-500">
+                                            Buscando sucursales disponibles...
+                                        </div>
+                                    } @else if (errorSucursales()) {
+                                        <div class="p-2.5 border border-red-200 rounded-md bg-red-50 flex items-center justify-between gap-2">
+                                            <span class="text-xs text-red-700">{{ errorSucursales() }}</span>
+                                            @if (cartService.correoProvincia(); as prov) {
+                                                <button type="button" (click)="cargarSucursales(prov)"
+                                                        class="text-[10px] font-semibold uppercase text-red-800 underline shrink-0">
+                                                    Reintentar
+                                                </button>
+                                            }
+                                        </div>
+                                    } @else if (sucursalesCercanas().length === 0) {
+                                        <div class="p-2.5 border border-gray-200 rounded-md bg-gray-50 text-xs text-gray-600">
+                                            No se encontraron sucursales para el CP {{ cartService.correoCpCotizado() }}.
+                                        </div>
+                                    } @else {
+                                        <select id="carritoSucursalSelect"
+                                                [value]="cartService.correoSucursalSeleccionada()?.code ?? ''"
+                                                (change)="onSucursalChange($event)"
+                                                class="w-full p-2.5 border border-gray-200 rounded-md bg-white text-xs text-gray-800 outline-none focus:border-gray-400 transition-colors">
+                                            <option value="" disabled>Seleccioná una sucursal...</option>
+                                            @for (sucursal of sucursalesCercanas(); track sucursal.code) {
+                                                <option [value]="sucursal.code">
+                                                    {{ sucursal.name }} — {{ sucursal.streetName }} {{ sucursal.streetNumber }}
+                                                </option>
+                                            }
+                                        </select>
+
+                                        @if (cartService.correoSucursalSeleccionada(); as suc) {
+                                            <span class="text-[11px] text-gray-500 leading-tight">
+                                                {{ suc.streetName }} {{ suc.streetNumber }}, {{ suc.locality || suc.city }}
+                                            </span>
+                                        }
+                                    }
+                                </div>
+                            }
+                        }
+                    </div>
+                }
 
                 @if (!catalogo()?.ofrece_correo_arg || esFlujoLocal()) {
                     <div [class]="catalogo()?.ofrece_correo_arg && esFlujoLocal() ? 'animate-in fade-in slide-in-from-bottom-4 duration-300 ease-out' : ''">
@@ -427,7 +621,7 @@
                 }
 
                 <div class="space-y-3 mb-1.5 px-1">
-                    @if (cartService.deliveryMethod() === metodoEntrega.ENVIO_LOCAL || cartService.discountAmount() > 0 || cartService.cashDiscountAmount() > 0) {
+                    @if (cartService.deliveryMethod() === metodoEntrega.ENVIO_LOCAL || (esCorreoArgentino() && cartService.correoTarifaSeleccionada()) || cartService.discountAmount() > 0 || cartService.cashDiscountAmount() > 0) {
                         <div class="flex items-center gap-2 text-sm animate-in fade-in duration-300">
                             <span class="text-gray-500 font-semibold whitespace-nowrap">Subtotal</span>
                             <div class="flex-1 border-b-2 border-dotted border-gray-200"></div>
@@ -473,6 +667,14 @@
                                     <span class="font-bold whitespace-nowrap tracking-tight">-${{ cartService.cashDiscountAmount() | number:'1.0-0' }}</span>
                                 </div>
                             </div>
+                        </div>
+                    }
+
+                    @if (esCorreoArgentino() && cartService.correoTarifaSeleccionada(); as tarifa) {
+                        <div class="flex items-center gap-2 text-sm animate-in fade-in duration-300">
+                            <span class="text-gray-500 font-semibold whitespace-nowrap">Envío Correo Arg.</span>
+                            <div class="flex-1 border-b-2 border-dotted border-gray-200"></div>
+                            <span class="font-bold text-brand-accent whitespace-nowrap tracking-tight">+${{ tarifa.price | number:'1.0-0' }}</span>
                         </div>
                     }
 
