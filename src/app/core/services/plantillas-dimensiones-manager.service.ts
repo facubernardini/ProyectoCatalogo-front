@@ -7,7 +7,7 @@ import { PlantillasDimensionesServiceBackend } from '../services-backend/plantil
 
 @Injectable({ providedIn: 'root' })
 export class PlantillasDimensionesManagerService {
-  private apiBackend = inject(PlantillasDimensionesServiceBackend);
+  private plantillasBackend = inject(PlantillasDimensionesServiceBackend);
   private adminStore = inject(AdminStoreService);
   private toastService = inject(ToastService);
 
@@ -32,8 +32,8 @@ export class PlantillasDimensionesManagerService {
     };
 
     const request = currentPlantilla && currentPlantilla.id
-      ? this.apiBackend.updatePlantilla(currentPlantilla.id, finalData)
-      : this.apiBackend.createPlantilla(finalData);
+      ? this.plantillasBackend.updatePlantilla(currentPlantilla.id, finalData)
+      : this.plantillasBackend.createPlantilla(finalData);
 
     request.pipe(
       finalize(() => this.isLoading.set(false))
@@ -61,11 +61,18 @@ export class PlantillasDimensionesManagerService {
 
     this.isLoading.set(true);
     
-    this.apiBackend.deletePlantilla(id).pipe(
+    this.plantillasBackend.deletePlantilla(id).pipe(
       finalize(() => this.isLoading.set(false))
     ).subscribe({
       next: () => {
         this.adminStore.eliminarPlantillaDeLista(id);
+
+        if (this.adminStore.catalogo()?.plantilla_dimension_default_id === id) {
+          this.adminStore.catalogo.update(cat =>
+            cat ? { ...cat, plantilla_dimension_default_id: null } : cat
+          );
+        }
+        
         proceso.success('Empaque eliminado con éxito');
       },
       error: (err) => {
@@ -74,5 +81,58 @@ export class PlantillasDimensionesManagerService {
         proceso.error(mensajeError);
       }
     });
+  }
+
+  // --- ASIGNAR PLANTILLA A TODOS LOS PRODUCTOS DE UNA CATEGORIA ---
+  asignarACategoria(
+    plantillaId: number,
+    categoriaId: number,
+    productoIds: number[],
+    onSuccess?: () => void
+  ) {
+    const proceso = this.toastService.loading('Aplicando empaque a la categoría...');
+    this.isLoading.set(true);
+
+    this.plantillasBackend
+      .asignarACategoria(plantillaId, {
+        categoria_id: categoriaId,
+        producto_ids: productoIds
+      })
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.adminStore.refrescarProductos();
+          const texto = res.actualizados === 1
+            ? 'Empaque aplicado a 1 producto'
+            : `Empaque aplicado a ${res.actualizados} productos`;
+          proceso.success(texto);
+          onSuccess?.();
+        },
+        error: (err) => {
+          console.error('Error al asignar empaque a categoría:', err);
+          proceso.error(err.error?.mensaje || 'No se pudo asignar el empaque a la categoría');
+        }
+      });
+  }
+
+  // --- ASIGNAR UNA PLANTILLA POR DEFECTO A TODA LA TIENDA ---
+  marcarComoDefault(plantillaId: number) {
+    const proceso = this.toastService.loading('Actualizando empaque por defecto...');
+    this.isLoading.set(true);
+
+    this.plantillasBackend
+      .marcarComoDefault(plantillaId)
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: ({ plantilla_dimension_default_id }) => {
+          this.adminStore.catalogo.update(cat =>
+            cat ? { ...cat, plantilla_dimension_default_id } : cat
+          );
+          proceso.success('Empaque por defecto actualizado');
+        },
+        error: (err) => {
+          proceso.error(err.error?.mensaje || 'No se pudo actualizar el empaque por defecto');
+        },
+      });
   }
 }

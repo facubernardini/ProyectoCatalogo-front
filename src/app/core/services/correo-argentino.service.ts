@@ -8,6 +8,7 @@ import { ResponseAgencyDTO, PublicAgenciesRequestDTO } from '../models/correo-ar
 import { AgencyServiceType, CodigoProvincia } from 'src/app/shared/enums/correo-argentino.enum';
 import { APP_CONFIG } from 'src/app/shared/constants/app.constants';
 import { isPlatformBrowser } from '@angular/common';
+import { PlantillaDimensionDTO } from '../models/plantilla-dimension.model';
 
 @Injectable({
   providedIn: 'root'
@@ -89,46 +90,43 @@ export class CorreoArgentinoService {
     slugTienda: string,
     cpDestino: string,
     itemsCarrito: CartItem[],
-    productosTotales: Producto[]
+    productosTotales: Producto[],
+    plantillaDefaultCatalogo?: PlantillaDimensionDTO | null
   ): Observable<ResponseRatesDTO> {
     const cpLimpio = String(cpDestino ?? '').trim();
     if (cpLimpio.length < 4) {
       return throwError(() => new Error('Ingresá un código postal válido.'));
     }
 
-    const dimensionesArray = itemsCarrito
-      .map(item => {
-        const producto = productosTotales.find(p => p.id === item.productoId);
-        const presentacion = producto?.presentaciones?.find((p: any) => p.id === item.presentacionId);
-        const dimensiones = presentacion?.plantilla || producto?.plantilla;
-
-        if (!dimensiones) return null;
-
-        return {
-          weight: Number(dimensiones.peso_gr),
-          height: Number(dimensiones.alto_cm),
-          width: Number(dimensiones.ancho_cm),
-          length: Number(dimensiones.largo_cm),
-          quantity: Number(item.cantidad)
-        };
-      })
-      .filter((d): d is NonNullable<typeof d> => d !== null);
-
-    if (dimensionesArray.length === 0) {
-      return throwError(() => new Error('No hay productos válidos con dimensiones para cotizar.'));
+    if (!itemsCarrito || itemsCarrito.length === 0) {
+      return throwError(() => new Error('No hay productos en el carrito para cotizar.'));
     }
+
+    const dimensionesArray = itemsCarrito.map(item => {
+      const producto = productosTotales.find(p => p.id === item.productoId);
+      const presentacion = producto?.presentaciones?.find((p: any) => p.id === item.presentacionId);
+      const dimensiones = presentacion?.plantilla || producto?.plantilla || plantillaDefaultCatalogo;
+
+      return {
+        weight: Number(dimensiones?.peso_gr ?? 0),
+        height: Number(dimensiones?.alto_cm ?? 0),
+        width: Number(dimensiones?.ancho_cm ?? 0),
+        length: Number(dimensiones?.largo_cm ?? 0),
+        quantity: Number(item.cantidad),
+      };
+    });
 
     this.actualizarCodigoPostal(cpLimpio);
 
     const payload: PublicShippingRequestDTO = {
       postalCodeDestination: cpLimpio,
-      dimensions: dimensionesArray
+      dimensions: dimensionesArray,
     };
 
     return this.correoArgentinoServiceBackend.cotizarEnvio(slugTienda, payload).pipe(
       map((res: ResponseRatesDTO) => ({
         ...res,
-        rates: this.mapearOpciones(res.rates || [])
+        rates: this.mapearOpciones(res.rates || []),
       }))
     );
   }

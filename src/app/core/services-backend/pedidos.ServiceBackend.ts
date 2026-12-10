@@ -52,9 +52,9 @@ export class PedidosServiceBackend {
         return this.http.put<PedidoDTO>(`${this.API_URL}/seller/pedidos/${id}`, datos);
     }
 
-    cambiarEstadoPedido(id: string, nuevoEstado: EstadoPedido, trackingNumber?: string) {
+    cambiarEstadoPedido(id: string, estado: EstadoPedido, trackingNumber?: string) {
         return this.http.patch<PedidoDTO>(`${this.API_URL}/seller/pedidos/${id}/estado`, {
-            estado: nuevoEstado,
+            estado,
             ...(trackingNumber ? { tracking_number: trackingNumber } : {})
         });
     }

@@ -507,6 +507,19 @@ export class MiTienda implements OnInit, OnDestroy {
       this.toastService.show('El CBU / CVU debe tener exactamente 22 dígitos.', 'error');
       return;
     }
+
+    const aliasLimpio = dataActual.datos_transferencia?.alias?.trim() || '';
+    if (aliasLimpio.length > 0) {
+      const regexAliasValido = /^(?![.-])(?!.*[.-]$)(?=.*[a-zA-Z])[a-zA-Z0-9.-]{6,20}$/;
+
+      if (!regexAliasValido.test(aliasLimpio)) {
+        this.toastService.show(
+          'El alias debe tener entre 6 y 20 caracteres (solo letras sin tilde ni ñ, números, puntos o guiones).',
+          'error'
+        );
+        return;
+      }
+    }
     
     this.loading.set(true);
 
@@ -522,15 +535,15 @@ export class MiTienda implements OnInit, OnDestroy {
 
         const dt = dataActual.datos_transferencia;
         const tieneAlgunDatoBancario = !!(
-          dt?.alias?.trim() || dt?.cbu?.trim() || dt?.titular?.trim() || dt?.banco?.trim()
+          aliasLimpio || cbuLimpio || dt?.titular?.trim() || dt?.banco?.trim()
         );
 
         const payload = {
           ...dataActual,
           datos_transferencia: tieneAlgunDatoBancario
             ? {
-                alias: dt?.alias?.trim() || null,
-                cbu: dt?.cbu?.trim() || null,
+                alias: aliasLimpio || null,
+                cbu: cbuLimpio || null,
                 titular: dt?.titular?.trim() || null,
                 banco: dt?.banco?.trim() || null,
               }
@@ -543,14 +556,18 @@ export class MiTienda implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: Catalogo) => {
         this.adminStore.catalogo.set(res);
-        
+
+        if (res.ofrece_correo_arg && this.adminStore.plantillasDimensiones().length === 0) {
+          this.adminStore.refrescarPlantillasDimensiones(res.id);
+        }
+
         this.cargarDatosAlFormulario();
-        
+
         this.toastService.show('Cambios guardados');
-        
+
         this.imagenLogoPendiente = null;
         this.logoPreview = null;
-        
+
         section.forceClose();
         this.loading.set(false);
       },

@@ -69,6 +69,7 @@ export interface Catalogo {
   ofrece_correo_arg: boolean;
   cp_origen: string | null;
   ca_customer_id: string | null;
+  plantilla_dimension_default_id: number | null;
   
   descuento_en_efectivo: number;
 

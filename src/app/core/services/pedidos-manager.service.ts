@@ -5,6 +5,7 @@ import { ToastService } from './toast.service';
 import { ConfirmService } from './confirm.service';
 import { PedidosServiceBackend } from '../services-backend/pedidos.ServiceBackend';
 import { CrearPedidoRequest, EstadoPedido, PedidoDTO } from '../models/pedido.model';
+import { DespacharPedidoService } from 'src/app/shared/services/despachar-pedido.service';
 
 @Injectable({ providedIn: 'root' })
 export class PedidosManagerService {
@@ -12,6 +13,7 @@ export class PedidosManagerService {
   private adminStore = inject(AdminStoreService);
   private toastService = inject(ToastService);
   private confirmService = inject(ConfirmService);
+  private despacharPedidoService = inject(DespacharPedidoService);
 
   public isLoading = signal(false);
 
@@ -177,38 +179,31 @@ export class PedidosManagerService {
 
   // --- MARCAR COMO DESPACHADO (CORREO ARGENTINO) ---
   async despacharPedido(pedido: PedidoDTO, customAction?: (updateStore: () => void) => void) {
-    const confirmacion = await this.confirmService.ask({
-      title: '¿Marcar como Despachado?',
-      message: `El pedido #${pedido.numero_pedido}${pedido.comprador_nombre ? ` de ${pedido.comprador_nombre}` : ''} pasará a estar despachado.`,
-      confirmText: 'Despachar',
-      cancelText: 'Volver',
-      icon: 'despachar',
-      type: 'info'
-    });
+    const trackingNumber = await this.despacharPedidoService.ask(pedido);
+    if (!trackingNumber) return;
 
-    if (!confirmacion) return;
-
-    const proceso = this.toastService.loading('Actualizando pedido...');
+    const proceso = this.toastService.loading('Despachando pedido...');
     this.isLoading.set(true);
 
-    this.pedidosBackend.cambiarEstadoPedido(pedido.id, EstadoPedido.DESPACHADO).pipe(
-      finalize(() => this.isLoading.set(false))
-    ).subscribe({
-      next: (pedidoActualizado) => {
-        const updateStore = () => {
-          this.adminStore.actualizarUnPedidoEnLista(pedidoActualizado);
-        };
+    this.pedidosBackend
+      .cambiarEstadoPedido(pedido.id, EstadoPedido.DESPACHADO, trackingNumber)
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: (pedidoActualizado) => {
+          const updateStore = () => {
+            this.adminStore.actualizarUnPedidoEnLista(pedidoActualizado);
+          };
 
-        if (customAction) customAction(updateStore);
-        else updateStore();
+          if (customAction) customAction(updateStore);
+          else updateStore();
 
-        proceso.success('¡Pedido marcado como despachado!');
-      },
-      error: (err) => {
-        console.error('Error al despachar:', err);
-        proceso.error(err.error?.error || 'No se pudo actualizar el pedido');
-      }
-    });
+          proceso.success('¡Pedido despachado y aviso enviado al comprador!');
+        },
+        error: (err) => {
+          console.error('Error al despachar:', err);
+          proceso.error(err.error?.error || 'No se pudo actualizar el pedido');
+        }
+      });
   }
 
 }

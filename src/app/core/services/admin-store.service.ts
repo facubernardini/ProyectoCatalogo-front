@@ -265,6 +265,17 @@ export class AdminStoreService {
     }
   }
 
+  refrescarPlantillasDimensiones(catalogoId = this.catalogoId()) {
+    if (!catalogoId) return;
+
+    this.plantillasDimensionesBackend
+      .getPlantillasByCatalogo(catalogoId)
+      .subscribe({
+        next: (plantillas) => this.plantillasDimensiones.set(plantillas),
+        error: (err) => console.error('Error recargando plantillas de dimensiones', err),
+      });
+  }
+
   refrescarDatosBackoffice() {
     this.isLoading.set(true);
     forkJoin({

@@ -21,8 +21,9 @@
             <!-- CONTENEDOR CON DESLIZAMIENTO ANIMADO -->
             <div class="flex-1 overflow-hidden relative bg-white">
                 <div class="flex h-full w-[200%] transition-transform duration-500 ease-in-out"
-                     [class.-translate-x-1/2]="plantillasFormService.vistaActual() === 'formulario'">
+                     [class.-translate-x-1/2]="plantillasFormService.vistaActual() !== 'lista'">
                     
+                    <!-- PANEL IZQUIERDO: LISTA DE EMPAQUES -->
                     <div class="w-1/2 h-full flex flex-col p-4 overflow-y-auto no-scrollbar">
                         <div class="flex-1">
                             @if (adminStore.plantillasDimensiones().length === 0) {
@@ -34,22 +35,86 @@
                                     <p class="text-[11px] text-gray-500">Cargá tus primeras cajas o bolsas para habilitar los cálculos de envío.</p>
                                 </div>
                             } @else {
+
+                                @if (menuAbiertoId() !== null) {
+                                    <div (click)="cerrarMenu()" class="fixed inset-0 z-10"></div>
+                                }
+
+                                <!-- Aviso discreto si borró el empaque por defecto -->
+                                @if (!plantillasFormService.plantillaDefaultId()) {
+                                    <div class="mb-3 flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200/70 rounded-lg">
+                                        <app-icon name="info" classes="size-4 text-amber-600 fill-current shrink-0 mt-0.5" />
+                                        <p class="text-xs text-amber-900 leading-snug">
+                                            Elegí un empaque <strong>por defecto</strong> para cotizar productos sin medidas propias.
+                                        </p>
+                                    </div>
+                                }
+
                                 <div class="space-y-3">
                                     @for (plantilla of adminStore.plantillasDimensiones(); track plantilla.id) {
+                                        @let esDefault = plantillasFormService.plantillaDefaultId() === plantilla.id;
+
                                         <div (click)="plantillasFormService.openEdit(plantilla)"
-                                            class="flex items-center justify-between p-3 bg-gray-100 border border-transparent rounded-lg md:hover:border-brand-accent/30 transition-all group cursor-pointer">
+                                            [class.z-20]="menuAbiertoId() === plantilla.id"
+                                            [class.border-brand-accent/40]="esDefault"
+                                            [class.border-transparent]="!esDefault"
+                                            class="relative flex items-center justify-between p-3 bg-gray-100 border rounded-lg md:hover:border-brand-accent/30 transition-all group cursor-pointer">
                                             
-                                            <div class="flex flex-col">
-                                                <span class="text-sm font-semibold text-brand-text">{{ plantilla.nombre }}</span>
+                                            <div class="flex flex-col min-w-0 pr-2">
+                                                <div class="flex items-center gap-2 min-w-0">
+                                                    <span class="text-sm font-semibold text-brand-text truncate">{{ plantilla.nombre }}</span>
+                                                    @if (esDefault) {
+                                                        <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-brand-accent/10 text-brand-accent rounded-md shrink-0">
+                                                            Por defecto
+                                                        </span>
+                                                    }
+                                                </div>
                                                 <span class="text-xs font-normal text-gray-600 mt-0.5 tracking-wide">
                                                     {{ plantilla.alto_cm }}x{{ plantilla.ancho_cm }}x{{ plantilla.largo_cm }} cm • {{ plantilla.peso_gr }} g
                                                 </span>
                                             </div>
                                             
-                                            <button (click)="eliminar(plantilla); $event.stopPropagation()" 
-                                                    class="p-2 text-red-500 md:text-gray-400 md:hover:text-red-500 md:hover:bg-red-50 rounded-xl transition-all" title="Eliminar">
-                                                <app-icon name="trash" classes="size-[18px] fill-current" />
-                                            </button>
+                                            <div class="relative shrink-0">
+                                                <button type="button"
+                                                        (click)="toggleMenu(plantilla.id, $event)"
+                                                        class="p-2 text-gray-500 md:hover:text-brand-text md:hover:bg-gray-200/70 rounded-sm transition-all active:scale-95 cursor-pointer"
+                                                        [class.bg-gray-200]="menuAbiertoId() === plantilla.id"
+                                                        [class.text-brand-text]="menuAbiertoId() === plantilla.id"
+                                                        title="Opciones">
+                                                    <app-icon name="options" classes="size-5 fill-current" />
+                                                </button>
+
+                                                @if (menuAbiertoId() === plantilla.id) {
+                                                    <div (click)="$event.stopPropagation()"
+                                                        class="absolute right-0 top-full mt-1.5 w-48 bg-white border border-gray-200 rounded-md shadow-lg py-1.5 z-30 animate-in fade-in zoom-in-95 duration-150">
+                                                        
+                                                        @if (!esDefault) {
+                                                            <button type="button"
+                                                                    (click)="marcarPorDefecto(plantilla, $event)"
+                                                                    class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-brand-text md:hover:bg-gray-50 transition-colors text-left cursor-pointer">
+                                                                <app-icon name="check" classes="size-4 text-brand-accent fill-current shrink-0" />
+                                                                <span>Usar por defecto</span>
+                                                            </button>
+                                                        }
+
+                                                        <button type="button"
+                                                                (click)="asignarACategoria(plantilla, $event)"
+                                                                class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-brand-text md:hover:bg-gray-50 transition-colors text-left cursor-pointer">
+                                                            <app-icon name="category" classes="size-4 text-brand-accent fill-current shrink-0" />
+                                                            <span>Asignar a categoría</span>
+                                                        </button>
+
+                                                        <div class="my-1 border-t border-gray-100"></div>
+
+                                                        <button type="button"
+                                                                (click)="eliminar(plantilla, $event)"
+                                                                class="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold text-red-600 md:hover:bg-red-50 transition-colors text-left cursor-pointer">
+                                                            <app-icon name="trash" classes="size-4 fill-current shrink-0" />
+                                                            <span>Eliminar</span>
+                                                        </button>
+                                                    </div>
+                                                }
+                                            </div>
                                         </div>
                                     }
                                 </div>
@@ -64,144 +129,317 @@
                         </button>
                     </div>
 
+                    <!-- PANEL DERECHO: FORMULARIO O ASIGNACIÓN A CATEGORÍA -->
                     <div class="w-1/2 h-full flex flex-col p-4 overflow-y-auto no-scrollbar">
-                        
-                        <!-- Inputs y contenido del form -->
-                        <div class="flex-1 space-y-4 pb-6">
+                        @if (plantillasFormService.panelDerecho() === 'formulario') {
                             
-                            <div class="flex items-start gap-2 p-2.5 bg-blue-50 border border-blue-100 rounded-lg">
-                                <app-icon name="info" classes="size-5 text-blue-600 fill-current shrink-0 mt-0.5" />
-                                <p class="text-xs font-medium text-blue-800 leading-snug">
-                                    Ingresá las medidas <strong>finales del paquete cerrado</strong> (incluyendo la caja o bolsa). Estas dimensiones se enviarán a Correo Argentino.
-                                </p>
-                            </div>
-
-                            <!-- Especificación de límites permitidos por Correo Argentino -->
-                            <div class="grid grid-cols-2 gap-2 text-xs text-gray-700 leading-tight">
-                                <div class="flex flex-col">
-                                    <span class="text-[11px] text-gray-500 font-semibold uppercase">Peso máximo</span>
-                                    <span class="font-bold text-brand-text">Hasta 50 kg (50.000 g)</span>
-                                </div>
-                                <div class="flex flex-col">
-                                    <span class="text-[11px] text-gray-500 font-semibold uppercase">Medidas mínimas</span>
-                                    <span class="font-bold text-brand-text">11 × 16 × 0,5 cm</span>
-                                </div>
-                                <div class="col-span-2 pt-1 flex flex-col">
-                                    <span class="text-[11px] text-gray-500 font-semibold uppercase">Medidas máximas</span>
-                                    <span class="font-bold text-brand-text">Hasta 200 cm por lado (máx. 300 cm sumados)</span>
-                                </div>
-                            </div>
-
-                            <!-- Nombre -->
-                            <div>
-                                <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1">Nombre del empaque</label>
-                                <input type="text" [(ngModel)]="plantillasFormService.formData().nombre" placeholder="Ej: Caja Zapatillas, Bolsa chica..." maxlength="40"
-                                       class="w-full mt-1 p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-accent focus:bg-white outline-none font-bold text-brand-text transition-all">
-                                <div class="flex justify-end mt-1.5 mr-2">
-                                    <span class="text-[10px] font-bold transition-colors"
-                                          [class.text-red-500]="(plantillasFormService.formData().nombre || '').length === 40"
-                                          [class.text-gray-400]="(plantillasFormService.formData().nombre || '').length < 40">
-                                        {{ (plantillasFormService.formData().nombre || '').length }}/40
-                                    </span>
-                                </div>
-                            </div>
-
-                            <!-- Peso -->
-                            <div class="p-3 pt-1.5 bg-gray-50 border-2 rounded-xl focus-within:bg-white transition-all group"
-                                [class.border-red-400]="(plantillasFormService.formData().peso_gr ?? 0) > plantillasFormService.PESO_MAX_GR"
-                                [class.border-gray-100]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR"
-                                [class.focus-within:border-brand-accent]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR">
+                            <!-- Inputs y contenido del form -->
+                            <div class="flex-1 space-y-4 pb-6">
                                 
-                                <div class="flex items-center justify-between min-h-5">
-                                    <label class="text-[10px] font-black uppercase tracking-widest text-brand-text">
-                                        Peso total del paquete
-                                    </label>
+                                <div class="flex items-start gap-2 p-2.5 bg-blue-50 border border-blue-100 rounded-lg">
+                                    <app-icon name="info" classes="size-5 text-blue-600 fill-current shrink-0 mt-0.5" />
+                                    <p class="text-xs font-medium text-blue-800 leading-snug">
+                                        Ingresá las medidas <strong>finales del paquete cerrado</strong> (incluyendo la caja o bolsa). Estas dimensiones se enviarán a Correo Argentino.
+                                    </p>
+                                </div>
 
-                                    @if ((plantillasFormService.formData().peso_gr ?? 0) > 0) {
-                                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-md transition-colors animate-in fade-in duration-150"
-                                            [class.bg-red-100]="(plantillasFormService.formData().peso_gr ?? 0) > plantillasFormService.PESO_MAX_GR"
-                                            [class.text-red-700]="(plantillasFormService.formData().peso_gr ?? 0) > plantillasFormService.PESO_MAX_GR"
-                                            [class.bg-brand-accent/10]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR"
-                                            [class.text-brand-accent]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR">
-                                            {{ (plantillasFormService.formData().peso_gr! / 1000) | number:'1.0-3' }} kg
+                                <!-- Especificación de límites permitidos por Correo Argentino -->
+                                <div class="grid grid-cols-2 gap-2 text-xs text-gray-700 leading-tight">
+                                    <div class="flex flex-col">
+                                        <span class="text-[11px] text-gray-500 font-semibold uppercase">Peso máximo</span>
+                                        <span class="font-bold text-brand-text">Hasta 50 kg (50.000 g)</span>
+                                    </div>
+                                    <div class="flex flex-col">
+                                        <span class="text-[11px] text-gray-500 font-semibold uppercase">Medidas mínimas</span>
+                                        <span class="font-bold text-brand-text">11 × 16 × 0,5 cm</span>
+                                    </div>
+                                    <div class="col-span-2 pt-1 flex flex-col">
+                                        <span class="text-[11px] text-gray-500 font-semibold uppercase">Medidas máximas</span>
+                                        <span class="font-bold text-brand-text">Hasta 200 cm por lado (máx. 300 cm sumados)</span>
+                                    </div>
+                                </div>
+
+                                <!-- Nombre -->
+                                <div>
+                                    <label class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1">Nombre del empaque</label>
+                                    <input type="text" [(ngModel)]="plantillasFormService.formData().nombre" placeholder="Ej: Caja Zapatillas, Bolsa chica..." maxlength="40"
+                                           class="w-full mt-1 p-3.5 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-accent focus:bg-white outline-none font-bold text-brand-text transition-all">
+                                    <div class="flex justify-end mt-1.5 mr-2">
+                                        <span class="text-[10px] font-bold transition-colors"
+                                              [class.text-red-500]="(plantillasFormService.formData().nombre || '').length === 40"
+                                              [class.text-gray-400]="(plantillasFormService.formData().nombre || '').length < 40">
+                                            {{ (plantillasFormService.formData().nombre || '').length }}/40
                                         </span>
+                                    </div>
+                                </div>
+
+                                <!-- Peso -->
+                                <div class="p-3 pt-1.5 bg-gray-50 border-2 rounded-xl focus-within:bg-white transition-all group"
+                                    [class.border-red-400]="(plantillasFormService.formData().peso_gr ?? 0) > plantillasFormService.PESO_MAX_GR"
+                                    [class.border-gray-100]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR"
+                                    [class.focus-within:border-brand-accent]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR">
+                                    
+                                    <div class="flex items-center justify-between min-h-5">
+                                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-text">
+                                            Peso total del paquete
+                                        </label>
+
+                                        @if ((plantillasFormService.formData().peso_gr ?? 0) > 0) {
+                                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md transition-colors animate-in fade-in duration-150"
+                                                [class.bg-red-100]="(plantillasFormService.formData().peso_gr ?? 0) > plantillasFormService.PESO_MAX_GR"
+                                                [class.text-red-700]="(plantillasFormService.formData().peso_gr ?? 0) > plantillasFormService.PESO_MAX_GR"
+                                                [class.bg-brand-accent/10]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR"
+                                                [class.text-brand-accent]="(plantillasFormService.formData().peso_gr ?? 0) <= plantillasFormService.PESO_MAX_GR">
+                                                {{ (plantillasFormService.formData().peso_gr! / 1000) | number:'1.0-3' }} kg
+                                            </span>
+                                        }
+                                    </div>
+
+                                    <div class="flex items-center mt-2">
+                                        <input type="number" min="1" [(ngModel)]="plantillasFormService.formData().peso_gr" placeholder="0"
+                                            class="no-spinners w-full bg-transparent border-none outline-none font-black text-2xl text-brand-text focus:ring-0">
+                                        <span class="font-bold text-gray-400 select-none">gramos</span>
+                                    </div>
+                                </div>
+
+                                <!-- Dimensiones -->
+                                <div class="pt-2">
+                                    <h3 class="text-xs font-black uppercase tracking-widest text-brand-text mb-3 ml-1">Dimensiones en Centímetros</h3>
+
+                                    <div class="grid grid-cols-3 gap-3">
+                                        <div class="flex flex-col bg-gray-50 border-2 rounded-xl p-2 focus-within:bg-white transition-all"
+                                            [class.border-red-400]="(plantillasFormService.formData().alto_cm ?? 0) > plantillasFormService.LADO_MAX_CM"
+                                            [class.border-gray-100]="(plantillasFormService.formData().alto_cm ?? 0) <= plantillasFormService.LADO_MAX_CM"
+                                            [class.focus-within:border-brand-accent]="(plantillasFormService.formData().alto_cm ?? 0) <= plantillasFormService.LADO_MAX_CM">
+                                            <label class="text-[10px] font-bold text-gray-500 mb-1">Alto</label>
+                                            <div class="flex items-end gap-1">
+                                                <input type="number" min="0.5" step="0.1" [(ngModel)]="plantillasFormService.formData().alto_cm" placeholder="0"
+                                                    class="no-spinners w-full bg-transparent border-none outline-none font-black text-xl text-brand-text focus:ring-0 p-0 text-center">
+                                                <span class="text-xs font-bold text-gray-400 mb-0.5">cm</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col bg-gray-50 border-2 rounded-xl p-2 focus-within:bg-white transition-all"
+                                            [class.border-red-400]="(plantillasFormService.formData().ancho_cm ?? 0) > plantillasFormService.LADO_MAX_CM"
+                                            [class.border-gray-100]="(plantillasFormService.formData().ancho_cm ?? 0) <= plantillasFormService.LADO_MAX_CM"
+                                            [class.focus-within:border-brand-accent]="(plantillasFormService.formData().ancho_cm ?? 0) <= plantillasFormService.LADO_MAX_CM">
+                                            <label class="text-[10px] font-bold text-gray-500 mb-1">Ancho</label>
+                                            <div class="flex items-end gap-1">
+                                                <input type="number" min="0.5" step="0.1" [(ngModel)]="plantillasFormService.formData().ancho_cm" placeholder="0"
+                                                    class="no-spinners w-full bg-transparent border-none outline-none font-black text-xl text-brand-text focus:ring-0 p-0 text-center">
+                                                <span class="text-xs font-bold text-gray-400 mb-0.5">cm</span>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-col bg-gray-50 border-2 rounded-xl p-2 focus-within:bg-white transition-all"
+                                            [class.border-red-400]="(plantillasFormService.formData().largo_cm ?? 0) > plantillasFormService.LADO_MAX_CM"
+                                            [class.border-gray-100]="(plantillasFormService.formData().largo_cm ?? 0) <= plantillasFormService.LADO_MAX_CM"
+                                            [class.focus-within:border-brand-accent]="(plantillasFormService.formData().largo_cm ?? 0) <= plantillasFormService.LADO_MAX_CM">
+                                            <label class="text-[10px] font-bold text-gray-500 mb-1">Largo</label>
+                                            <div class="flex items-end gap-1">
+                                                <input type="number" min="0.5" step="0.1" [(ngModel)]="plantillasFormService.formData().largo_cm" placeholder="0"
+                                                    class="no-spinners w-full bg-transparent border-none outline-none font-black text-xl text-brand-text focus:ring-0 p-0 text-center">
+                                                <span class="text-xs font-bold text-gray-400 mb-0.5">cm</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Alerta visual si excede límites (sin bloquear el botón) -->
+                                    @if (plantillasFormService.advertenciasEnVivo().length > 0) {
+                                        <div class="mt-3 p-2.5 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 animate-in fade-in duration-200">
+                                            <app-icon name="alert" classes="size-4 text-red-600 fill-current shrink-0 mt-0.5" />
+                                            <ul class="text-xs font-medium text-red-800 space-y-0.5 leading-snug">
+                                                @for (aviso of plantillasFormService.advertenciasEnVivo(); track aviso) {
+                                                    <li>{{ aviso }}</li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Botones de Acción (Fijos al fondo) -->
+                            <div class="mt-auto pt-2 flex gap-3 shrink-0">
+                                <button (click)="plantillasFormService.volverALista()" 
+                                        class="flex-1 py-3.5 bg-gray-100 md:hover:bg-gray-200 text-brand-text font-bold rounded-xl transition-colors active:scale-98 text-sm">
+                                    Volver
+                                </button>
+                                <button (click)="plantillasFormService.save()" 
+                                        class="flex-1 py-3.5 bg-brand-accent text-white font-bold rounded-xl shadow-lg shadow-brand-accent/20 md:hover:shadow-brand-accent/40 transition-all active:scale-98 text-sm">
+                                    Guardar
+                                </button>
+                            </div>
+
+                        } @else {
+                            @if (plantillasFormService.plantillaAAsignar(); as plantilla) {
+                                <div class="flex-1 space-y-4 pb-6">
+
+                                    <!-- Resumen del empaque seleccionado -->
+                                    <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between gap-2">
+                                        <div class="flex flex-col min-w-0">
+                                            <span class="text-[10px] font-black uppercase tracking-widest text-gray-400">
+                                                Empaque a aplicar
+                                            </span>
+                                            <span class="text-sm font-bold text-brand-text truncate mt-0.5">
+                                                {{ plantilla.nombre }}
+                                            </span>
+                                            <span class="text-xs text-gray-600">
+                                                {{ plantilla.alto_cm }}x{{ plantilla.ancho_cm }}x{{ plantilla.largo_cm }} cm • {{ plantilla.peso_gr }} g
+                                            </span>
+                                        </div>
+                                        <app-icon name="box" classes="size-6 text-gray-300 fill-current shrink-0" />
+                                    </div>
+
+                                    <!-- Aviso sobre limpieza de presentaciones -->
+                                    <div class="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200/70 rounded-lg">
+                                        <app-icon name="info" classes="size-4 text-amber-600 fill-current shrink-0 mt-0.5" />
+                                        <p class="text-xs text-amber-900 leading-snug">
+                                            En los productos que actualices se <strong>eliminarán los empaques individuales</strong> de sus presentaciones para unificar la medida.
+                                        </p>
+                                    </div>
+
+                                    <!-- Selector de categoría (no agrupadora) -->
+                                    <div>
+                                        <label for="select-categoria-empaque" class="text-[10px] font-black uppercase tracking-widest text-brand-text ml-1">
+                                            Categoría
+                                        </label>
+                                        <select id="select-categoria-empaque"
+                                                [ngModel]="plantillasFormService.categoriaSeleccionadaId()"
+                                                (ngModelChange)="plantillasFormService.seleccionarCategoria($event)"
+                                                class="w-full mt-1 p-3 bg-gray-50 border-2 border-gray-100 rounded-xl focus:border-brand-accent focus:bg-white outline-none text-sm font-semibold text-brand-text transition-all">
+                                            <option [ngValue]="null">Seleccioná una categoría...</option>
+                                            @for (cat of plantillasFormService.categoriasNoAgrupadoras(); track cat.id) {
+                                                <option [ngValue]="cat.id">{{ cat.etiqueta }}</option>
+                                            }
+                                        </select>
+                                    </div>
+
+                                    <!-- Resultado del análisis -->
+                                    @if (plantillasFormService.analisisCategoria(); as analisis) {
+                                        @if (analisis.total === 0) {
+                                            <div class="py-8 text-center text-xs font-medium text-gray-400 border border-dashed border-gray-200 rounded-xl">
+                                                Esta categoría no tiene productos cargados.
+                                            </div>
+                                        } @else {
+                                            <!-- Contadores resumen -->
+                                            <div class="grid grid-cols-3 gap-2 text-center">
+                                                <div class="p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                                                    <span class="block text-base font-black text-brand-text leading-none">{{ analisis.nuevos.length }}</span>
+                                                    <span class="text-[10px] font-semibold text-gray-500">Sin empaque</span>
+                                                </div>
+                                                <div class="p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                                                    <span class="block text-base font-black text-amber-600 leading-none">{{ analisis.conflictos.length }}</span>
+                                                    <span class="text-[10px] font-semibold text-gray-500">Con otro</span>
+                                                </div>
+                                                <div class="p-2 bg-gray-50 border border-gray-200 rounded-lg">
+                                                    <span class="block text-base font-black text-emerald-600 leading-none">{{ analisis.yaAsignados.length }}</span>
+                                                    <span class="text-[10px] font-semibold text-gray-500">Ya iguales</span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Lista de productos con empaque previo / presentaciones personalizadas -->
+                                            @if (analisis.conflictos.length > 0) {
+                                                <div class="space-y-2.5 pt-1 animate-in fade-in duration-200">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-700">
+                                                            Productos con empaque previo
+                                                        </span>
+                                                        <div class="flex items-center gap-2 text-[11px] font-bold">
+                                                            <button type="button"
+                                                                    (click)="plantillasFormService.setDecisionTodosLosConflictos(false)"
+                                                                    class="text-gray-500 md:hover:text-gray-800 cursor-pointer">
+                                                                Mantener todos
+                                                            </button>
+                                                            <span class="text-gray-300">|</span>
+                                                            <button type="button"
+                                                                    (click)="plantillasFormService.setDecisionTodosLosConflictos(true)"
+                                                                    class="text-brand-accent md:hover:underline cursor-pointer">
+                                                                Reemplazar todos
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="space-y-2">
+                                                        @for (conflicto of analisis.conflictos; track conflicto.producto.id) {
+                                                            @let reemplazar = plantillasFormService.decisionesConflicto()[conflicto.producto.id] === true;
+
+                                                            <div class="p-2.5 bg-gray-50 border rounded-lg flex items-center justify-between gap-2 transition-colors"
+                                                                 [class.border-brand-accent/40]="reemplazar"
+                                                                 [class.bg-brand-accent/5]="reemplazar"
+                                                                 [class.border-gray-200]="!reemplazar">
+                                                                
+                                                                <div class="flex flex-col min-w-0">
+                                                                    <span class="text-xs font-bold text-brand-text truncate leading-tight">
+                                                                        {{ conflicto.producto.nombre }}
+                                                                    </span>
+
+                                                                    @if (conflicto.plantillaActualNombre && !conflicto.mismaPlantilla) {
+                                                                        <span class="text-[11px] text-gray-500 leading-tight mt-0.5 truncate">
+                                                                            Actual: <strong>{{ conflicto.plantillaActualNombre }}</strong>
+                                                                        </span>
+                                                                    }
+
+                                                                    @if (conflicto.cantPresentacionesConPlantilla > 0) {
+                                                                        <span class="text-[10px] font-semibold text-amber-700 leading-tight mt-0.5">
+                                                                            {{ conflicto.cantPresentacionesConPlantilla }}
+                                                                            {{ conflicto.cantPresentacionesConPlantilla === 1 ? 'presentación con empaque propio' : 'presentaciones con empaque propio' }}
+                                                                        </span>
+                                                                    }
+                                                                </div>
+
+                                                                <!-- Selector compacto Mantener / Reemplazar -->
+                                                                <div class="flex items-center bg-white border border-gray-200 rounded-md p-0.5 shrink-0">
+                                                                    <button type="button"
+                                                                            (click)="plantillasFormService.setDecisionConflicto(conflicto.producto.id, false)"
+                                                                            class="px-2 py-1 text-[10px] font-bold rounded-sm transition-colors cursor-pointer"
+                                                                            [class.bg-gray-200]="!reemplazar"
+                                                                            [class.text-gray-800]="!reemplazar"
+                                                                            [class.text-gray-400]="reemplazar">
+                                                                        Dejar
+                                                                    </button>
+                                                                    <button type="button"
+                                                                            (click)="plantillasFormService.setDecisionConflicto(conflicto.producto.id, true)"
+                                                                            class="px-2 py-1 text-[10px] font-bold rounded-sm transition-colors cursor-pointer"
+                                                                            [class.bg-brand-accent]="reemplazar"
+                                                                            [class.text-white]="reemplazar"
+                                                                            [class.text-gray-400]="!reemplazar">
+                                                                        Nueva
+                                                                    </button>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            }
+                                        }
                                     }
                                 </div>
 
-                                <div class="flex items-center mt-2">
-                                    <input type="number" min="1" [(ngModel)]="plantillasFormService.formData().peso_gr" placeholder="0"
-                                        class="no-spinners w-full bg-transparent border-none outline-none font-black text-2xl text-brand-text focus:ring-0">
-                                    <span class="font-bold text-gray-400 select-none">gramos</span>
+                                <!-- Botones de acción fijos al fondo -->
+                                <div class="mt-auto pt-2 flex gap-3 shrink-0">
+                                    <button type="button"
+                                            (click)="plantillasFormService.volverALista()"
+                                            [disabled]="plantillasFormService.isAsignando()"
+                                            class="flex-1 py-3.5 bg-gray-100 md:hover:bg-gray-200 text-brand-text font-bold rounded-xl transition-colors active:scale-98 text-sm disabled:opacity-50">
+                                        Volver
+                                    </button>
+
+                                    <button type="button"
+                                            (click)="plantillasFormService.aplicarACategoria()"
+                                            [disabled]="plantillasFormService.productosAActualizarIds().length === 0 || plantillasFormService.isAsignando()"
+                                            class="relative flex-1 py-3.5 bg-brand-accent text-white font-bold rounded-xl shadow-lg shadow-brand-accent/20 md:hover:shadow-brand-accent/40 transition-all active:scale-98 text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                                        <span [class.invisible]="plantillasFormService.isAsignando()">
+                                            Aplicar ({{ plantillasFormService.productosAActualizarIds().length }})
+                                        </span>
+                                        @if (plantillasFormService.isAsignando()) {
+                                            <span class="absolute inset-0 flex items-center justify-center">
+                                                <span class="size-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                                            </span>
+                                        }
+                                    </button>
                                 </div>
-                            </div>
-
-                            <!-- Dimensiones -->
-                            <div class="pt-2">
-                                <h3 class="text-xs font-black uppercase tracking-widest text-brand-text mb-3 ml-1">Dimensiones en Centímetros</h3>
-
-                                <div class="grid grid-cols-3 gap-3">
-                                    <div class="flex flex-col bg-gray-50 border-2 rounded-xl p-2 focus-within:bg-white transition-all"
-                                        [class.border-red-400]="(plantillasFormService.formData().alto_cm ?? 0) > plantillasFormService.LADO_MAX_CM"
-                                        [class.border-gray-100]="(plantillasFormService.formData().alto_cm ?? 0) <= plantillasFormService.LADO_MAX_CM"
-                                        [class.focus-within:border-brand-accent]="(plantillasFormService.formData().alto_cm ?? 0) <= plantillasFormService.LADO_MAX_CM">
-                                        <label class="text-[10px] font-bold text-gray-500 mb-1">Alto</label>
-                                        <div class="flex items-end gap-1">
-                                            <input type="number" min="0.5" step="0.1" [(ngModel)]="plantillasFormService.formData().alto_cm" placeholder="0"
-                                                class="no-spinners w-full bg-transparent border-none outline-none font-black text-xl text-brand-text focus:ring-0 p-0 text-center">
-                                            <span class="text-xs font-bold text-gray-400 mb-0.5">cm</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex flex-col bg-gray-50 border-2 rounded-xl p-2 focus-within:bg-white transition-all"
-                                        [class.border-red-400]="(plantillasFormService.formData().ancho_cm ?? 0) > plantillasFormService.LADO_MAX_CM"
-                                        [class.border-gray-100]="(plantillasFormService.formData().ancho_cm ?? 0) <= plantillasFormService.LADO_MAX_CM"
-                                        [class.focus-within:border-brand-accent]="(plantillasFormService.formData().ancho_cm ?? 0) <= plantillasFormService.LADO_MAX_CM">
-                                        <label class="text-[10px] font-bold text-gray-500 mb-1">Ancho</label>
-                                        <div class="flex items-end gap-1">
-                                            <input type="number" min="0.5" step="0.1" [(ngModel)]="plantillasFormService.formData().ancho_cm" placeholder="0"
-                                                class="no-spinners w-full bg-transparent border-none outline-none font-black text-xl text-brand-text focus:ring-0 p-0 text-center">
-                                            <span class="text-xs font-bold text-gray-400 mb-0.5">cm</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex flex-col bg-gray-50 border-2 rounded-xl p-2 focus-within:bg-white transition-all"
-                                        [class.border-red-400]="(plantillasFormService.formData().largo_cm ?? 0) > plantillasFormService.LADO_MAX_CM"
-                                        [class.border-gray-100]="(plantillasFormService.formData().largo_cm ?? 0) <= plantillasFormService.LADO_MAX_CM"
-                                        [class.focus-within:border-brand-accent]="(plantillasFormService.formData().largo_cm ?? 0) <= plantillasFormService.LADO_MAX_CM">
-                                        <label class="text-[10px] font-bold text-gray-500 mb-1">Largo</label>
-                                        <div class="flex items-end gap-1">
-                                            <input type="number" min="0.5" step="0.1" [(ngModel)]="plantillasFormService.formData().largo_cm" placeholder="0"
-                                                class="no-spinners w-full bg-transparent border-none outline-none font-black text-xl text-brand-text focus:ring-0 p-0 text-center">
-                                            <span class="text-xs font-bold text-gray-400 mb-0.5">cm</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Alerta visual si excede límites (sin bloquear el botón) -->
-                                @if (plantillasFormService.advertenciasEnVivo().length > 0) {
-                                    <div class="mt-3 p-2.5 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 animate-in fade-in duration-200">
-                                        <app-icon name="alert" classes="size-4 text-red-600 fill-current shrink-0 mt-0.5" />
-                                        <ul class="text-xs font-medium text-red-800 space-y-0.5 leading-snug">
-                                            @for (aviso of plantillasFormService.advertenciasEnVivo(); track aviso) {
-                                                <li>{{ aviso }}</li>
-                                            }
-                                        </ul>
-                                    </div>
-                                }
-                            </div>
-                        </div>
-
-                        <!-- Botones de Acción (Fijos al fondo) -->
-                        <div class="mt-auto pt-2 flex gap-3 shrink-0">
-                            <button (click)="plantillasFormService.volverALista()" 
-                                    class="flex-1 py-3.5 bg-gray-100 md:hover:bg-gray-200 text-brand-text font-bold rounded-xl transition-colors active:scale-98 text-sm">
-                                Volver
-                            </button>
-                            <button (click)="plantillasFormService.save()" 
-                                    class="flex-1 py-3.5 bg-brand-accent text-white font-bold rounded-xl shadow-lg shadow-brand-accent/20 md:hover:shadow-brand-accent/40 transition-all active:scale-98 text-sm">
-                                Guardar
-                            </button>
-                        </div>
+                            }
+                        }
                     </div>
 
                 </div>

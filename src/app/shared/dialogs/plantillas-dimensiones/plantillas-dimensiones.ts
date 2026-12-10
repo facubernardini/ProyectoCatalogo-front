@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DisableNumberScrollDirective } from 'src/app/core/directives/disable-number-scroll.directive';
 import { ConfirmService } from 'src/app/core/services/confirm.service';
@@ -20,10 +20,43 @@ export class PlantillasDimensiones {
   public adminStore = inject(AdminStoreService);
   private confirmService = inject(ConfirmService);
 
-  async eliminar(plantilla: PlantillaDimensionDTO) {
+  menuAbiertoId = signal<number | null>(null);
+
+  toggleMenu(id: number, event: Event) {
+    event.stopPropagation();
+    this.menuAbiertoId.update(actual => (actual === id ? null : id));
+  }
+
+  cerrarMenu() {
+    if (this.menuAbiertoId() !== null) {
+      this.menuAbiertoId.set(null);
+    }
+  }
+
+  asignarACategoria(plantilla: PlantillaDimensionDTO, event: Event) {
+    event.stopPropagation();
+    this.menuAbiertoId.set(null);
+    this.plantillasFormService.openAsignar(plantilla);
+  }
+
+  marcarPorDefecto(plantilla: PlantillaDimensionDTO, event: Event) {
+    event.stopPropagation();
+    this.menuAbiertoId.set(null);
+    this.plantillasFormService.marcarComoDefault(plantilla.id);
+  }
+
+  async eliminar(plantilla: PlantillaDimensionDTO, event?: Event) {
+    event?.stopPropagation();
+    this.menuAbiertoId.set(null);
+
+    const esDefault = this.plantillasFormService.plantillaDefaultId() === plantilla.id;
+    const message = esDefault
+      ? `"${plantilla.nombre}" es tu empaque por defecto. Si lo eliminás, los productos sin empaque propio usarán medidas genéricas hasta que elijas otro.`
+      : `Si eliminás "${plantilla.nombre}", los productos asociados a este empaque pasarán a usar tu empaque por defecto.`;
+
     const confirmado = await this.confirmService.ask({
       title: '¿Eliminar empaque?',
-      message: `Si eliminás "${plantilla.nombre}", los productos asociados a este empaque quedarán sin dimensiones y no podrán cotizarse por Correo Argentino hasta que les asignes uno nuevo.`,
+      message,
       icon: 'trash',
       type: 'danger',
       confirmText: 'Sí, eliminar',

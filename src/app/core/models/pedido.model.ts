@@ -184,15 +184,17 @@ export interface PaginatedResponse<T> {
 // Interface para mostrar detalles del pedido al hacer la compra
 export interface PedidoDetalleDTO {
     numero_pedido: number;
-    estado: string;
-    estado_pago: string;
+    estado: EstadoPedido;
+    estado_pago: EstadoPago;
     
     comprador_nombre: string | null;
+    comprador_telefono: string | null;
     metodo_entrega: string;
     metodo_pago: string;
     envio_a_coordinar: boolean;
     costo_envio: number;
     subtotal: number;
+    cupon_codigo: string | null;
     descuento_cupon: number;
     descuento_pago_efectivo: number;
     total_final: number;
@@ -212,6 +214,7 @@ export interface PedidoDetalleDTO {
         tipo_envio: string | null;
         sucursal_nombre: string | null;
         tracking_number: string | null;
+        importado_el: string | null;
         calle: string | null;
         numero: string | null;
         piso: string | null;

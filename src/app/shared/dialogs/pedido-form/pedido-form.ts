@@ -44,7 +44,9 @@ export class PedidoForm implements OnInit, OnDestroy {
   private toastService = inject(ToastService);
 
   listaMediosPago = Object.values(MedioPago);
-  listaMetodosEntrega = Object.values(MetodoEntrega);
+  listaMetodosEntrega = Object.values(MetodoEntrega).filter(
+    metodo => metodo !== MetodoEntrega.ENVIO_CORREO_ARG
+  );
   listaEstadosPedido = [EstadoPedido.PENDIENTE, EstadoPedido.ENTREGADO];
 
   mediosPago = MedioPago;

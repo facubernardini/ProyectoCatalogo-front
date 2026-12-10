@@ -585,8 +585,8 @@ export class Checkout implements OnInit {
 
     return {
       destinatario_email: email.trim(),
-      calle: esDomicilio ? calle.trim() : null,
-      numero: esDomicilio ? numero.trim() : null,
+      calle: esDomicilio ? calle.trim() : (sucursal?.streetName?.trim() || null),
+      numero: esDomicilio ? numero.trim() : (sucursal?.streetNumber?.trim() || null),
       piso: esDomicilio ? (piso.trim().slice(0, 3) || null) : null,
       depto: esDomicilio ? (depto.trim().slice(0, 3) || null) : null,
       ciudad: esDomicilio

@@ -17,7 +17,7 @@
                      [class.translate-x-0]="!mostrandoDetalleEnvio()">
 
                     <!-- ==================== SLIDE 1: DETALLE DEL PEDIDO ==================== -->
-                    <div class="w-full shrink-0 px-5 flex flex-col min-h-0"
+                    <div class="w-full shrink-0 px-4 flex flex-col min-h-0"
                          [attr.inert]="mostrandoDetalleEnvio() ? '' : null">
 
                         <!-- HEADER DEL DIALOG -->
@@ -48,13 +48,13 @@
                                     !pedidoEditable()!.detalle_envio?.importado_el
                                 ) {
                                     <button (click)="toggleEdit()" 
-                                            class="flex items-center gap-1.5 px-3 py-1.5 h-8 rounded-lg text-xs font-bold transition-colors"
+                                            class="flex items-center gap-1.5 px-3 py-1.5 h-8 rounded-sm text-xs font-bold transition-colors"
                                             [class]="isEditing() ? 'bg-brand-accent text-white' : 'bg-gray-100 text-gray-500'">
                                         <app-icon [name]="isEditing() ? 'check' : 'edit'" classes="size-3.5 fill-current" />
                                         {{ isEditing() ? 'Editando' : 'Editar' }}
                                     </button>
                                 } @else {
-                                    <div class="px-2.5 py-1.5 h-8 flex items-center rounded-lg border text-[10px] font-black uppercase tracking-widest cursor-default select-none"
+                                    <div class="px-2 py-1.5 h-8 flex items-center rounded-sm border text-[10px] font-black uppercase tracking-widest cursor-default select-none"
                                         [class.bg-emerald-50]="pedidoEditable()!.estado === estadoPedido.ENTREGADO"
                                         [class.text-emerald-600]="pedidoEditable()!.estado === estadoPedido.ENTREGADO"
                                         [class.border-emerald-200]="pedidoEditable()!.estado === estadoPedido.ENTREGADO"
@@ -477,7 +477,7 @@
                     </div>
 
                     <!-- ==================== SLIDE 2: DATOS DE ENVÍO (CORREO ARGENTINO) ==================== -->
-                    <div class="w-full shrink-0 px-5 flex flex-col min-h-0"
+                    <div class="w-full shrink-0 px-4 flex flex-col min-h-0"
                          [attr.inert]="!mostrandoDetalleEnvio() ? '' : null">
                         
                         @if (pedidoEditable()!.detalle_envio; as envio) {

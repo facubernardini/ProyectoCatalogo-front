@@ -24,10 +24,11 @@ import { PlantillasDimensiones } from 'src/app/shared/dialogs/plantillas-dimensi
 import { HeaderDesktop } from './header-desktop/header-desktop';
 import { BannersForm } from 'src/app/shared/dialogs/banners-form/banners-form';
 import { PanelVendedorSkeleton } from 'src/app/shared/components/panel-vendedor-skeleton/panel-vendedor-skeleton';
+import { DespacharPedido } from 'src/app/shared/dialogs/despachar-pedido/despachar-pedido';
 
 @Component({
   selector: 'app-panel-vendedor',
-  imports: [RouterOutlet, ProductForm, Toast, CategoryForm, ConfirmDialog, ProductPreview, CategoryDelete, CuponForm, CategoryPreview, ProductImportPreview, PanelNavbar, Header, MenuPrincipal, PedidoPreview, PedidoForm, MenuLateralVendedor, PlanesDialog, PlantillasDimensiones, HeaderDesktop, BannersForm, PanelVendedorSkeleton],
+  imports: [RouterOutlet, ProductForm, Toast, CategoryForm, ConfirmDialog, ProductPreview, CategoryDelete, CuponForm, CategoryPreview, ProductImportPreview, PanelNavbar, Header, MenuPrincipal, PedidoPreview, PedidoForm, MenuLateralVendedor, PlanesDialog, PlantillasDimensiones, HeaderDesktop, BannersForm, PanelVendedorSkeleton, DespacharPedido],
   templateUrl: './panel-vendedor.html',
   styleUrl: './panel-vendedor.css',
 })
