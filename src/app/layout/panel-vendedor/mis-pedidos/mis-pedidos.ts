@@ -1,5 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { Component, computed, inject, signal, OnInit, OnDestroy, ElementRef, PLATFORM_ID, viewChild, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EstadoPedido, PedidoDTO } from 'src/app/core/models/pedido.model';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
@@ -43,6 +43,19 @@ export class MisPedidos implements OnInit, OnDestroy {
   historialHasNext = signal<boolean>(true);
   isLoadingHistorial = signal<boolean>(false);
 
+  // --- Lazy loading ---
+  private platformId = inject(PLATFORM_ID);
+  private readonly LOTE_RENDER = 10;
+
+  scrollSentinel = viewChild<ElementRef<HTMLElement>>('scrollSentinel');
+
+  limiteRenderizado = signal<number>(this.LOTE_RENDER);
+
+  hayMasActivosPorRenderizar = computed(() =>
+    !this.viendoHistorial() && this.limiteRenderizado() < this.pedidosFiltrados().length
+  );
+  // --- Lazy loading ---
+
   pedidosFiltrados = computed(() => {
     if (this.viendoHistorial()) {
       return this.historialPedidos();
@@ -69,7 +82,11 @@ export class MisPedidos implements OnInit, OnDestroy {
   });
 
   pedidosAgrupados = computed(() => {
-    const pedidos = this.pedidosFiltrados();
+    const todos = this.pedidosFiltrados();
+    
+    const pedidos = this.viendoHistorial()
+      ? todos
+      : todos.slice(0, this.limiteRenderizado());
     
     // 1. Preparamos las "bolsitas" vacías
     const grupos = [
@@ -107,6 +124,33 @@ export class MisPedidos implements OnInit, OnDestroy {
     return grupos.filter(g => g.pedidos.length > 0);
   });
 
+  constructor() {
+    effect((onCleanup) => {
+      const sentinelEl = this.scrollSentinel()?.nativeElement;
+      if (!sentinelEl || !isPlatformBrowser(this.platformId)) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries[0]?.isIntersecting) return;
+
+          if (this.viendoHistorial()) {
+            this.cargarHistorial();
+          } else if (this.limiteRenderizado() < this.pedidosFiltrados().length) {
+            this.limiteRenderizado.update(n => n + this.LOTE_RENDER);
+          }
+        },
+        {
+          root: null, // Observa respecto al viewport (funciona en desktop y mobile)
+          rootMargin: '200px 0px', // Dispara 200px antes de llegar al final
+          threshold: 0
+        }
+      );
+
+      observer.observe(sentinelEl);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
   ngOnInit() {
     this.searchSubscription = this.searchSubject.pipe(
       debounceTime(400),
@@ -122,14 +166,10 @@ export class MisPedidos implements OnInit, OnDestroy {
         }
       }
     });
-
-    window.addEventListener('scroll', this.handleInfiniteScroll, true);
   }
 
   ngOnDestroy() {
     if (this.searchSubscription) this.searchSubscription.unsubscribe();
-
-    window.removeEventListener('scroll', this.handleInfiniteScroll, true);
   }
 
   onSearchInput(valor: string) {
@@ -148,6 +188,7 @@ export class MisPedidos implements OnInit, OnDestroy {
     this.busquedaRaw.set('');
     this.busquedaDebounced.set('');
     this.isBuscando.set(false);
+    this.limiteRenderizado.set(this.LOTE_RENDER);
     
     this.searchSubject.next(''); 
 
@@ -162,6 +203,7 @@ export class MisPedidos implements OnInit, OnDestroy {
     this.busquedaRaw.set('');
     this.busquedaDebounced.set('');
     this.isBuscando.set(false);
+    this.limiteRenderizado.set(this.LOTE_RENDER);
     this.searchSubject.next('');
     
     this.viendoHistorial.set(entraraHistorial);
@@ -217,19 +259,6 @@ export class MisPedidos implements OnInit, OnDestroy {
         this.isBuscando.set(false);
       }
     });
-  }
-
-  handleInfiniteScroll = (event: Event) => {
-    if (!this.viendoHistorial()) return;
-
-    const target = event.target as HTMLElement | Document;
-    const element = target instanceof Document ? target.documentElement : target as HTMLElement;
-
-    if (element && element.scrollHeight) {
-      if (element.scrollHeight - element.scrollTop <= element.clientHeight + 100) {
-        this.cargarHistorial();
-      }
-    }
   }
 
   abrirModalDetalle(pedido: PedidoDTO) {

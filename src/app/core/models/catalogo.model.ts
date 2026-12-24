@@ -72,6 +72,7 @@ export interface Catalogo {
   plantilla_dimension_default_id: number | null;
   
   descuento_en_efectivo: number;
+  permite_precio_contado_individual: boolean;
 
   horarios: HorarioDia[];
 

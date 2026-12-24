@@ -19,6 +19,7 @@ import { DeliveredType } from '../../enums/correo-argentino.enum';
 import { ResponseAgencyDTO } from 'src/app/core/models/correo-argentino/agencies.model';
 import { RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
 import { Subscription } from 'rxjs';
+import { MedioPago } from '../../enums/medio-pago.enum';
 
 @Component({
   selector: 'app-carrito',
@@ -57,8 +58,12 @@ export class Carrito implements OnDestroy {
   private router = inject(Router);
 
   public readonly DeliveredType = DeliveredType;
+  public readonly MedioPago = MedioPago;
 
   catalogo = this.adminStore.catalogo;
+
+  imagenesCargadas = signal<Record<number, boolean>>({});
+  imagenesConError = signal<Record<number, boolean>>({});
 
   public metodoEntrega = MetodoEntrega;
 
@@ -100,6 +105,10 @@ export class Carrito implements OnDestroy {
     return this.sucursalesDisponibles().filter(s => s.postalCode.includes(cp));
   });
 
+  puedeVerPrecioEfectivo = computed(() =>
+    !this.esCorreoArgentino() && this.cartService.ofrecePagoEfectivo()
+  );
+
   private itemsFirma = computed(() =>
     this.cartService.items()
       .map(i => `${i.presentacionId}:${i.cantidad}`)
@@ -118,7 +127,8 @@ export class Carrito implements OnDestroy {
           Number(cat.costo_envio ?? 0),
           Number(cat.envio_gratis_desde ?? 0),
           Number(cat.descuento_en_efectivo),
-          Boolean(cat.envio_a_coordinar)
+          Boolean(cat.envio_a_coordinar),
+          Boolean(cat.permite_precio_contado_individual)
         );
 
         if (!cat.ofrece_envio && !cat.ofrece_correo_arg) {
@@ -204,6 +214,15 @@ export class Carrito implements OnDestroy {
 
     return tienePago && nombreValido && telefonoValido && direccionValida;
   });
+
+  onImagenCargada(presentacionId: number) {
+    this.imagenesCargadas.update(map => ({ ...map, [presentacionId]: true }));
+  }
+
+  onImagenError(presentacionId: number) {
+    this.imagenesConError.update(map => ({ ...map, [presentacionId]: true }));
+    this.imagenesCargadas.update(map => ({ ...map, [presentacionId]: true }));
+  }
 
   manejarClickRestar(item: any) {
     if (item.cantidad > 1) {
@@ -470,9 +489,13 @@ export class Carrito implements OnDestroy {
     }
 
     const descuentoEfectivo = this.cartService.cashDiscountAmount();
-    const porcentajeEfectivo = this.cartService.catalogConfig()?.descuentoEfectivo;
-    if (descuentoEfectivo > 0 && porcentajeEfectivo) {
-      mensaje += `💸 Dto. pago en efectivo (${porcentajeEfectivo}%): *-$${descuentoEfectivo.toLocaleString('es-AR')}*\n`;
+    const desgloseEfectivo = this.cartService.desgloseEfectivo();
+    if (descuentoEfectivo > 0) {
+      const etiquetaPorcentaje =
+        !desgloseEfectivo.tieneDescuentoIndividual && desgloseEfectivo.porcentajeGlobal > 0
+          ? ` (${desgloseEfectivo.porcentajeGlobal}%)`
+          : '';
+      mensaje += `💸 Dto. pago en efectivo${etiquetaPorcentaje}: *-$${Math.round(descuentoEfectivo).toLocaleString('es-AR')}*\n`;
     }
 
     if (envio) {

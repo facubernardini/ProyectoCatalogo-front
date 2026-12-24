@@ -28,6 +28,7 @@ export interface Producto {
   imagen: string | null;
   destacado: boolean;
   activo: boolean;
+  permite_envio_correo: boolean;
 
   plantilla_id?: number | null;
   plantilla?: PlantillaDimensionSoftDTO | null;

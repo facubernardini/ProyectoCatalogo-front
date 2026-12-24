@@ -1,7 +1,6 @@
 @if (pedidoPreviewService.isOpen() && pedidoEditable()) {
     <div class="fixed inset-0 z-100 bg-black/60 animate-backdrop" (click)="cerrar()">
         
-        <!-- Contenedor del Modal: Expande su alto si está buscando -->
         <div appSwipeDown
             (onSwipe)="pedidoPreviewService.close()"
             class="fixed bottom-0 w-full bg-white rounded-t-[40px] px-5 py-6 shadow-2xl animate-in slide-in-from-bottom duration-300 max-w-lg left-1/2 -translate-x-1/2 flex flex-col transition-all" 
@@ -10,28 +9,22 @@
         
             <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4 shrink-0"></div>
 
-            <!-- VIEWPORT DEL SWIPE HORIZONTAL -->
             <div class="flex-1 min-h-0 overflow-hidden -mx-5">
                 <div class="flex h-full w-full transition-transform duration-300 ease-out"
                      [class.-translate-x-full]="mostrandoDetalleEnvio()"
                      [class.translate-x-0]="!mostrandoDetalleEnvio()">
 
-                    <!-- ==================== SLIDE 1: DETALLE DEL PEDIDO ==================== -->
                     <div class="w-full shrink-0 px-4 flex flex-col min-h-0"
                          [attr.inert]="mostrandoDetalleEnvio() ? '' : null">
 
-                        <!-- HEADER DEL DIALOG -->
                         <div class="flex items-center justify-between mb-0.5 shrink-0">
-                            <!-- IZQUIERDA: Título -->
                             <h2 class="text-lg font-black text-brand-text truncate mr-2">
                                 Detalle del Pedido
                                 <span class="text-xs text-gray-400 font-bold ml-1">#{{ pedidoEditable()!.numero_pedido }}</span>
                             </h2>
 
-                            <!-- DERECHA: Contenedor de botones -->
                             <div class="flex items-center gap-2.5 shrink-0">
                                 
-                                <!-- Botón Copiar -->
                                 @if (!isEditing() && !isSearchingActive() && pedidoEditable()!.estado !== estadoPedido.CANCELADO) {
                                     <button (click)="copiarTicket()" 
                                             title="Copiar para WhatsApp"
@@ -40,7 +33,6 @@
                                     </button>
                                 }
                                 
-                                <!-- Botón Editar / Etiqueta de Estado -->
                                 @if (
                                     pedidoEditable()!.estado !== estadoPedido.ENTREGADO &&
                                     pedidoEditable()!.estado !== estadoPedido.DESPACHADO &&
@@ -79,10 +71,8 @@
                             </div>
                         </div>
 
-                        <!-- ÁREA GENERAL -->
                         <div class="flex-1 overflow-hidden flex flex-col gap-2 pb-2 px-0.5 mt-2">
                             
-                            <!-- SECCIÓN: Datos del Cliente (Se oculta al buscar) -->
                             <div [class.hidden]="isSearchingActive()" class="grid grid-cols-12 gap-3 shrink-0 animate-in fade-in duration-200">
                                 <div class="col-span-12">
                                     <label class="text-[10px] font-bold text-gray-400 uppercase ml-1">Cliente</label>
@@ -171,7 +161,7 @@
                                         
                                         <span>
                                             {{ pedidoEditable()!.metodo_pago || 'Seleccionar' }}
-                                            @if (pedidoEditable()!.metodo_pago === mediosPago.EFECTIVO && descuentoEfectivoCatalogo() > 0) {
+                                            @if (pedidoEditable()!.metodo_pago === mediosPago.EFECTIVO && !desgloseEfectivoPedido().tieneDescuentoIndividual && descuentoEfectivoCatalogo() > 0) {
                                                 (-{{ descuentoEfectivoCatalogo() }}%)
                                             }
                                         </span>
@@ -201,7 +191,7 @@
                                                     
                                                     <span>
                                                         {{ metodo }}
-                                                        @if (metodo === mediosPago.EFECTIVO && descuentoEfectivoCatalogo() > 0) {
+                                                        @if (metodo === mediosPago.EFECTIVO && !desgloseEfectivoPedido().tieneDescuentoIndividual && descuentoEfectivoCatalogo() > 0) {
                                                             (-{{ descuentoEfectivoCatalogo() }}%)
                                                         }
                                                     </span>
@@ -216,7 +206,6 @@
                                 </div>
                             </div>
 
-                            <!-- BOTÓN VER DATOS DE ENVÍO (Solo Correo Argentino) -->
                             @if (tieneDetalleCorreoArg() && !isSearchingActive()) {
                                 <button type="button"
                                         (click)="abrirDetalleEnvio()"
@@ -236,7 +225,6 @@
                                 </button>
                             }
 
-                            <!-- SECCIÓN: Buscador de Productos -->
                             <div class="mt-0.5 shrink-0" #buscadorContainer>
                                 <h3 class="text-xs font-semibold uppercase tracking-widest text-gray-400 ml-1 mb-1">
                                     @if (isSearchingActive()) {
@@ -265,7 +253,6 @@
                                 }
                             </div>
 
-                            <!-- ÁREA DE LISTAS (Resultados o Pedido Actual) -->
                             <div (touchmove)="$event.stopPropagation()"
                                 (scroll)="onScrollResultados($event)"
                                 class="flex-1 overflow-y-auto custom-scrollbar pr-1 flex flex-col gap-2 min-h-0">
@@ -321,9 +308,9 @@
                                 } @else {
                                     <div class="flex flex-col gap-2 animate-in fade-in duration-200">
                                         @for (prod of pedidoEditable()!.productos; track prod.producto_id; let i = $index) {
-                                            <div class="flex items-center gap-2 p-1 bg-gray-100 border border-gray-100 rounded-2xl relative transition-all">
+                                            <div class="flex items-center gap-2 p-1 bg-gray-100 border border-gray-100 rounded-lg relative transition-all">
                                                 
-                                                <div class="size-12 rounded-xl bg-gray-50 shrink-0 overflow-hidden flex items-center justify-center border border-gray-100">
+                                                <div class="size-12 rounded-lg bg-gray-50 shrink-0 overflow-hidden flex items-center justify-center border border-gray-100">
                                                     @if (prod.imagen) {
                                                         <img [src]="prod.imagen" class="w-full h-full object-cover">
                                                     } @else {
@@ -335,20 +322,31 @@
                                                     <span class="text-xs font-bold text-gray-800 truncate leading-tight tracking-tight">{{ prod.producto_nombre }}</span>
                                                     <span class="text-[10px] font-medium text-gray-400 mt-0.5">{{ prod.presentacion_unidad }}</span>
                                                     
-                                                    <div class="flex items-center gap-2 mt-0.5">
-                                                        <span class="text-xs font-black text-brand-text">${{ prod.precio_unitario | number:'1.0-0' }}</span>
-                                                        
-                                                        @if (!isEditing()) {
-                                                            <span class="text-[10px] text-gray-600 font-black bg-gray-200 px-1.5 py-0.5 rounded-md inline-block animate-in fade-in">
-                                                                x {{ prod.cantidad }}
-                                                            </span>
+                                                    <div class="flex flex-col mt-0.5">
+                                                        <div class="flex items-center gap-2">
+                                                            <span class="text-xs font-black text-brand-text">${{ prod.precio_unitario | number:'1.0-0' }}</span>
+                                                            
+                                                            @if (!isEditing()) {
+                                                                <span class="text-[10px] text-gray-600 font-black bg-gray-200 px-1.5 py-0.5 rounded-md inline-block animate-in fade-in">
+                                                                    x {{ prod.cantidad }}
+                                                                </span>
+                                                            }
+                                                        </div>
+
+                                                        @if (isEditing() && esPagoEfectivoPedido()) {
+                                                            @let precioEf = getPrecioEfectivoItem(prod);
+                                                            @if (precioEf !== null) {
+                                                                <span class="text-[10px] font-bold text-emerald-600 leading-tight">
+                                                                    ${{ precioEf | number:'1.0-0' }} en efectivo
+                                                                </span>
+                                                            }
                                                         }
                                                     </div>
                                                 </div>
 
                                                 @if (isEditing()) {
                                                     <div class="flex items-center shrink-0 animate-in fade-in duration-200">
-                                                        <div class="flex items-center bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm mr-1">
+                                                        <div class="flex items-center bg-white border border-gray-200 rounded-lg overflow-hidden shadow-xs mr-1">
                                                             <button (click)="restarCantidad(i)" 
                                                                     [disabled]="prod.cantidad <= 1"
                                                                     class="size-7 flex items-center justify-center text-gray-500 md:hover:bg-gray-50 active:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
@@ -381,9 +379,8 @@
                                 }
                             </div>
 
-                            <!-- TOTAL FIJO (Se oculta al buscar) -->
                             @if (!isSearchingActive()) {
-                                <div class="mt-1 flex flex-col gap-1 px-3 py-2 bg-gray-900 rounded-xl shadow-sm shrink-0 animate-in fade-in">
+                                <div class="mt-1 flex flex-col gap-1 px-2.5 py-2 bg-gray-900 rounded-lg shadow-sm shrink-0 animate-in fade-in">
                                     
                                     @if (pedidoEditable()!.descuento_cupon > 0 || pedidoEditable()!.descuento_pago_efectivo > 0 || pedidoEditable()!.metodo_entrega === metodosEntrega.ENVIO_LOCAL || pedidoEditable()!.metodo_entrega === metodosEntrega.ENVIO_CORREO_ARG) {
                                         <div class="flex justify-between items-center text-[11px] text-gray-400 font-medium">
@@ -457,9 +454,8 @@
                             }
                         </div>
 
-                        <!-- FOOTER SLIDE 1 (Se oculta al buscar) -->
                         @if (!isSearchingActive()) {
-                            <div class="flex gap-3 shrink-0 pt-2 border-t border-gray-100 animate-in fade-in">
+                            <div class="flex gap-3 shrink-0 pt-1 animate-in fade-in">
                                 <button (click)="cerrar()" 
                                         class="flex-1 py-2.5 bg-gray-100 text-gray-500 font-bold rounded-2xl active:scale-95 transition-all">
                                     {{ isEditing() ? 'Cancelar' : 'Cerrar' }}
@@ -476,12 +472,10 @@
                         }
                     </div>
 
-                    <!-- ==================== SLIDE 2: DATOS DE ENVÍO (CORREO ARGENTINO) ==================== -->
                     <div class="w-full shrink-0 px-4 flex flex-col min-h-0"
                          [attr.inert]="!mostrandoDetalleEnvio() ? '' : null">
                         
                         @if (pedidoEditable()!.detalle_envio; as envio) {
-                            <!-- HEADER SLIDE 2 -->
                             <div class="flex items-center gap-2.5 mb-3 shrink-0">
                                 <button type="button"
                                         (click)="volverAlPedido()"
@@ -499,11 +493,9 @@
                                 </div>
                             </div>
 
-                            <!-- CONTENIDO SCROLLABLE DE DETALLE ENVÍO -->
                             <div (touchmove)="$event.stopPropagation()"
                                  class="flex-1 overflow-y-auto custom-scrollbar pr-1 flex flex-col gap-3 pb-3 min-h-0">
 
-                                <!-- 1. SERVICIO Y SEGUIMIENTO -->
                                 <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2.5">
                                     <div class="flex items-center gap-1.5">
                                         <app-icon name="delivery-truck" classes="size-3.5 text-brand-accent fill-current" />
@@ -549,7 +541,6 @@
                                     </div>
                                 </div>
 
-                                <!-- 2. SUCURSAL (si aplica o tiene datos) -->
                                 @if (envio.envio_a === deliveredType.S || envio.sucursal_nombre || envio.sucursal_id) {
                                     <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2.5">
                                         <div class="flex items-center gap-1.5">
@@ -574,7 +565,6 @@
                                     </div>
                                 }
 
-                                <!-- 3. DESTINATARIO Y DIRECCIÓN -->
                                 <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2.5">
                                     <div class="flex items-center gap-1.5">
                                         <app-icon name="info" classes="size-3.5 text-brand-accent fill-current" />
@@ -637,7 +627,6 @@
                                     </div>
                                 </div>
 
-                                <!-- 4. DIMENSIONES Y PESO DEL PAQUETE -->
                                 <div class="p-3 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-2.5">
                                     <span class="text-[10px] font-bold uppercase tracking-wider text-gray-500">Paquete declarado</span>
 
@@ -670,7 +659,6 @@
                                 </div>
                             </div>
 
-                            <!-- FOOTER SLIDE 2 -->
                             <div class="flex gap-3 shrink-0 pt-2 border-t border-gray-100">
                                 <button type="button"
                                         (click)="volverAlPedido()" 

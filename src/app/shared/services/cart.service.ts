@@ -51,7 +51,13 @@ export class CartService {
   isOpen = signal(false);
   umbralMontoFaltanteEnvioGratis = 80;
 
-  catalogConfig = signal<{ costoEnvio: number; envioGratisDesde: number; descuentoEfectivo: number, envioACoordinar: boolean } | null>(null);
+  catalogConfig = signal<{ 
+    costoEnvio: number;
+    envioGratisDesde: number;
+    descuentoEfectivo: number;
+    envioACoordinar: boolean;
+    permitePrecioContadoIndividual: boolean;
+  } | null>(null);
 
   // Correo
   correoTarifas = computed(() => this.correoEnvio().tarifas);
@@ -127,19 +133,100 @@ export class CartService {
     return final > 0 ? final : 0;
   });
 
+  ofrecePagoEfectivo = computed(() => {
+    const medios = this.adminStore.catalogo()?.medios_pago ?? [];
+    return medios.some(mp => mp.nombre.toLowerCase().includes(MedioPago.EFECTIVO.toLowerCase()));
+  });
+
   isCashPayment = computed(() => {
+    if (this.deliveryMethod() === MetodoEntrega.ENVIO_CORREO_ARG) return false;
     const method = this.selectedPaymentMethod();
     if (!method) return false;
-    
-    return method.nombre.toLowerCase().includes('efectivo');
+
+    return method.nombre.toLowerCase().includes(MedioPago.EFECTIVO.toLowerCase());
+  });
+
+  getFactorEfectivoItem(item: CartItem): number {
+    const config = this.catalogConfig();
+    if (!config) return 0;
+
+    const precioVigente = Number(item.precio);
+    if (precioVigente <= 0) return 0;
+
+    // 1. Prioridad: precio_contado individual (si está activo en el catálogo)
+    if (
+      config.permitePrecioContadoIndividual &&
+      item.precio_contado != null &&
+      Number(item.precio_contado) > 0
+    ) {
+      const precioFijo = Number(item.precio_contado);
+      return precioFijo < precioVigente
+        ? (precioVigente - precioFijo) / precioVigente
+        : 0;
+    }
+
+    // 2. Fallback: porcentaje general de la tienda
+    if (config.descuentoEfectivo > 0) {
+      return config.descuentoEfectivo / 100;
+    }
+
+    return 0;
+  }
+
+  getPrecioEfectivoUnitario(item: CartItem): number | null {
+    const factor = this.getFactorEfectivoItem(item);
+    if (factor <= 0) return null;
+    return Number((item.precio * (1 - factor)).toFixed(2));
+  }
+
+  desgloseEfectivo = computed(() => {
+    const config = this.catalogConfig();
+    const items = this.cartItems();
+
+    if (!config || items.length === 0) {
+      return {
+        ahorroPotencial: 0,
+        tieneDescuentoIndividual: false,
+        porcentajeGlobal: 0,
+      };
+    }
+
+    const cupon = this.appliedCupon();
+    const baseElegibleCupon = this.subtotalElegibleCupon();
+    const descuentoCupon = this.discountAmount();
+    const factorCupon = baseElegibleCupon > 0 ? descuentoCupon / baseElegibleCupon : 0;
+
+    let ahorroPotencial = 0;
+    let tieneDescuentoIndividual = false;
+
+    for (const item of items) {
+      const subtotalBrutoItem = item.precio * item.cantidad;
+      const itemElegibleCupon = !cupon || cupon.aplica_en_ofertas || item.precio >= item.precio_base;
+      const descuentoCuponItem = itemElegibleCupon ? subtotalBrutoItem * factorCupon : 0;
+      const subtotalPostCupon = subtotalBrutoItem - descuentoCuponItem;
+
+      if (
+        config.permitePrecioContadoIndividual &&
+        item.precio_contado != null &&
+        Number(item.precio_contado) > 0
+      ) {
+        tieneDescuentoIndividual = true;
+      }
+
+      const factorEfectivo = this.getFactorEfectivoItem(item);
+      ahorroPotencial += subtotalPostCupon * factorEfectivo;
+    }
+
+    return {
+      ahorroPotencial: Number(ahorroPotencial.toFixed(2)),
+      tieneDescuentoIndividual,
+      porcentajeGlobal: Number(config.descuentoEfectivo || 0),
+    };
   });
 
   cashDiscountAmount = computed(() => {
-    const config = this.catalogConfig();
-    if (!config || !config.descuentoEfectivo || !this.isCashPayment()) return 0;
-    
-    const discount = this.priceAfterCoupon() * (config.descuentoEfectivo / 100);
-    return Number(discount.toFixed(2));
+    if (!this.isCashPayment()) return 0;
+    return this.desgloseEfectivo().ahorroPotencial;
   });
 
   priceAfterAllDiscounts = computed(() => {
@@ -255,9 +342,19 @@ export class CartService {
 
         // 2. Sincronizamos PRECIOS (si la oferta se venció o el precio subió)
         const precioReal = presDb.precio_descuento ?? presDb.precio;
-        if (item.precio !== precioReal || item.precio_base !== Number(presDb.precio)) {
-          item.precio = precioReal;
-          item.precio_base = Number(presDb.precio);
+        const precioContadoReal = presDb.precio_contado != null ? Number(presDb.precio_contado) : null;
+
+        if (
+          item.precio !== precioReal ||
+          item.precio_base !== Number(presDb.precio) ||
+          (item.precio_contado ?? null) !== precioContadoReal
+        ) {
+          item = {
+            ...item,
+            precio: precioReal,
+            precio_base: Number(presDb.precio),
+            precio_contado: precioContadoReal,
+          };
           huboCambiosPrecio = true;
         }
 
@@ -284,8 +381,20 @@ export class CartService {
 
   }
 
-  setCatalogConfig(costoEnvio: number, envioGratisDesde: number, descuentoEfectivo: number = 0, envioACoordinar: boolean = false) {
-    this.catalogConfig.set({ costoEnvio, envioGratisDesde, descuentoEfectivo, envioACoordinar });
+  setCatalogConfig(
+    costoEnvio: number,
+    envioGratisDesde: number,
+    descuentoEfectivo: number = 0,
+    envioACoordinar: boolean = false,
+    permitePrecioContadoIndividual: boolean = false
+  ) {
+    this.catalogConfig.set({
+      costoEnvio,
+      envioGratisDesde,
+      descuentoEfectivo,
+      envioACoordinar,
+      permitePrecioContadoIndividual,
+    });
   }
 
   private loadDeliveryMethodFromStorage(): MetodoEntrega | null {
@@ -332,6 +441,7 @@ export class CartService {
           unidad: pres.unidad_venta,
           precio: precioEfectivo,
           precio_base: Number(pres.precio),
+          precio_contado: pres.precio_contado != null ? Number(pres.precio_contado) : null,
           imagen: producto.imagen,
           cantidad: cantidadAgregada,
         },

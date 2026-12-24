@@ -314,7 +314,8 @@
     }
 
     <!-- ÁREA SCROLLEABLE: LISTA DE PRODUCTOS -->
-    <main class="flex-1 overflow-y-auto px-3 pt-1 relative">
+    <main (scroll)="cerrarMenuAlScrollear()" 
+        class="flex-1 overflow-y-auto px-3 pt-1 relative">
         <div class="w-full max-w-4xl mx-auto flex flex-col h-full md:min-h-[75vh]">
             
             @if (!hasProductos()) {
@@ -531,11 +532,14 @@
                     }
                 </div>
 
+                <div #scrollSentinel class="h-4 w-full shrink-0" aria-hidden="true"></div>
+
                 @if (productosVisibles().length < productosFiltrados().length) {
-                    <div class="py-6 flex justify-center">
+                    <div class="pb-6 flex justify-center">
                         <div class="size-6 border-2 border-brand-accent border-t-transparent rounded-full animate-spin"></div>
                     </div>
                 }
+
             }
         </div>
     </main>

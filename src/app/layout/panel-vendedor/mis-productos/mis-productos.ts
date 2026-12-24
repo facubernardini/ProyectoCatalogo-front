@@ -1,6 +1,6 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, HostListener, inject, PLATFORM_ID, signal, viewChild } from '@angular/core';
 import { Icon } from "@shared/components/icon";
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Producto } from 'src/app/core/models/producto.model';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { ProductoManagerService } from 'src/app/core/services/producto-manager.service';
@@ -36,6 +36,9 @@ export class MisProductos {
   public imageLoaded = signal(false);
 
   readonly umbralStock = APP_CONFIG.AVISO_BAJO_STOCK;
+
+  private platformId = inject(PLATFORM_ID);
+  scrollSentinel = viewChild<ElementRef<HTMLElement>>('scrollSentinel');
 
   productos = this.adminStore.productos; 
   categorias = this.adminStore.categorias;
@@ -237,6 +240,31 @@ export class MisProductos {
     return prods.filter(p => p.presentaciones?.some(pres => pres.activo && pres.stock !== null && pres.stock <= this.umbralStock)).length;
   });
 
+  constructor() {
+    effect((onCleanup) => {
+      const sentinelEl = this.scrollSentinel()?.nativeElement;
+      if (!sentinelEl || !isPlatformBrowser(this.platformId)) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries[0]?.isIntersecting) return;
+          if (this.isCategoriaDropdownOpen() || this.isFiltrosOpen()) return;
+          if (this.productPreviewService.isOpen() || this.productFormService.isOpen()) return;
+
+          this.cargarMas();
+        },
+        {
+          root: null,
+          rootMargin: '200px 0px',
+          threshold: 0
+        }
+      );
+
+      observer.observe(sentinelEl);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
       const filtroUrl = params['filtro'];
@@ -269,8 +297,6 @@ export class MisProductos {
       this.isBuscando.set(false);
     });
 
-    window.addEventListener('scroll', this.handleInfiniteScroll, true);
-
     if (this.adminStore.catalogo()?.ofrece_correo_arg){
       this.contextMenu.setOpciones([
         {
@@ -286,8 +312,6 @@ export class MisProductos {
     if (this.searchSubscription) {
       this.searchSubscription.unsubscribe();
     }
-
-    window.removeEventListener('scroll', this.handleInfiniteScroll, true);
 
     this.contextMenu.limpiar();
   }
@@ -475,21 +499,10 @@ export class MisProductos {
     this.isMenuUpward.set(false); 
   }
 
-  handleInfiniteScroll = (event: Event) => {
-    if (this.isCategoriaDropdownOpen() || this.isFiltrosOpen()) return;
-
-    const target = event.target as HTMLElement | Document;
-    const element = target instanceof Document ? target.documentElement : target as HTMLElement;
-    
+  cerrarMenuAlScrollear() {
     if (this.activeMenuId() !== null) {
       this.activeMenuId.set(null);
       this.isMenuUpward.set(false);
-    }
-
-    if (element && element.scrollHeight) {
-      if (element.scrollHeight - element.scrollTop <= element.clientHeight + 100) {
-        this.cargarMas();
-      }
     }
   }
 

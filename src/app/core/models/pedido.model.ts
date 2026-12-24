@@ -157,6 +157,7 @@ export interface ProductoPedidoForm extends ProductoPedidoRequest {
     producto_nombre: string;
     presentacion_unidad: string;
     precio_unitario: number;
+    precio_contado?: number | null;
     imagen: string | null;
 }
 
@@ -206,6 +207,7 @@ export interface PedidoDetalleDTO {
         cantidad: number;
         precio_unitario: number;
         subtotal: number;
+        imagen: string | null;
     }[];
 
     detalle_envio: {

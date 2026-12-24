@@ -22,6 +22,7 @@ interface ResultadoBusqueda {
   nombreProducto: string;
   unidadVenta: string;
   precioFinal: number;
+  precioContado: number | null;
   imagen: string | null;
 }
 
@@ -63,7 +64,6 @@ const NOMBRES_PROVINCIA: Record<CodigoProvincia, string> = {
         style({ transform: 'translateY(10px)', opacity: 0 }),
         animate('200ms ease-out', style({ transform: 'translateY(0)', opacity: 1 }))
       ]),
-      
       transition(':increment', [
         style({ transform: 'translateY(-10px)', opacity: 0 }),
         animate('200ms ease-out', style({ transform: 'translateY(0)', opacity: 1 }))
@@ -106,7 +106,9 @@ export class PedidoPreview implements OnInit, OnDestroy {
 
   listaMediosPago = Object.values(MedioPago);
   medioPagoIcons = MEDIO_PAGO_ICONS;
-  listaMetodosEntrega = Object.values(MetodoEntrega);
+  listaMetodosEntrega = Object.values(MetodoEntrega).filter(
+    metodo => metodo !== MetodoEntrega.ENVIO_CORREO_ARG
+  );
   metodoEntregaIcons = METODO_ENTREGA_ICONS;
 
   estadoPedido = EstadoPedido;
@@ -123,6 +125,21 @@ export class PedidoPreview implements OnInit, OnDestroy {
   tieneDetalleCorreoArg = computed(() => {
     const p = this.pedidoEditable();
     return p?.metodo_entrega === MetodoEntrega.ENVIO_CORREO_ARG && !!p.detalle_envio;
+  });
+
+  desgloseEfectivoPedido = computed(() => {
+    const p = this.pedidoEditable();
+    const porcentajeGlobal = this.descuentoEfectivoCatalogo();
+
+    if (!p?.productos || p.productos.length === 0) {
+      return { tieneDescuentoIndividual: false, porcentajeGlobal };
+    }
+
+    const tieneDescuentoIndividual = p.productos.some(
+      item => this.obtenerPrecioContadoDeStore(item.presentacion_id) !== null
+    );
+
+    return { tieneDescuentoIndividual, porcentajeGlobal };
   });
 
   constructor() {
@@ -253,8 +270,11 @@ export class PedidoPreview implements OnInit, OnDestroy {
     }
 
     if (Number(p.descuento_pago_efectivo) > 0) {
-      const porcentajeEfectivo = this.descuentoEfectivoCatalogo();
-      const pctStr = porcentajeEfectivo > 0 ? ` (${porcentajeEfectivo}%)` : '';
+      const desglose = this.desgloseEfectivoPedido();
+      const pctStr =
+        !desglose.tieneDescuentoIndividual && desglose.porcentajeGlobal > 0
+          ? ` (${desglose.porcentajeGlobal}%)`
+          : '';
       mensaje += `💸 Dto. pago en efectivo${pctStr}: *-$${Number(p.descuento_pago_efectivo).toLocaleString('es-AR')}*\n`;
     }
 
@@ -287,7 +307,6 @@ export class PedidoPreview implements OnInit, OnDestroy {
     }
   }
 
-  // --- Lógica del Buscador ---
   onSearchInput() {
     const query = this.searchQuery.trim();
     
@@ -315,6 +334,7 @@ export class PedidoPreview implements OnInit, OnDestroy {
               nombreProducto: prod.nombre,
               unidadVenta: pres.unidad_venta,
               precioFinal: pres.precio_descuento ? pres.precio_descuento : pres.precio,
+              precioContado: pres.precio_contado != null ? Number(pres.precio_contado) : null,
               imagen: prod.imagen
             });
           }
@@ -359,8 +379,6 @@ export class PedidoPreview implements OnInit, OnDestroy {
     this.resultadosVisibles.set([]);
   }
 
-  // --- LÓGICA DE MODIFICACIÓN DEL PEDIDO ---
-  
   agregarProducto(resultado: ResultadoBusqueda) {
     this.pedidoEditable.update(p => {
       if (!p) return p;
@@ -437,12 +455,66 @@ export class PedidoPreview implements OnInit, OnDestroy {
     this.recalcularTotalesDinamicos();
   }
 
-  // --- LÓGICA FINANCIERA ---
+  descuentoEfectivoCatalogo(): number {
+    return Number(this.adminStore.catalogo()?.descuento_en_efectivo) || 0;
+  }
 
-  descuentoEfectivoCatalogo(): number { return Number(this.adminStore.catalogo()?.descuento_en_efectivo) || 0; }
-  costoEnvioCatalogo(): number { return Number(this.adminStore.catalogo()?.costo_envio) || 0; }
-  envioGratisDesdeCatalogo(): number { return Number(this.adminStore.catalogo()?.envio_gratis_desde) || 0; }
-  envioACoordinarCatalogo(): boolean { return !!this.adminStore.catalogo()?.envio_a_coordinar; }
+  permitePrecioContadoIndividual(): boolean {
+    return Boolean(this.adminStore.catalogo()?.permite_precio_contado_individual);
+  }
+
+  costoEnvioCatalogo(): number {
+    return Number(this.adminStore.catalogo()?.costo_envio) || 0;
+  }
+
+  envioGratisDesdeCatalogo(): number {
+    return Number(this.adminStore.catalogo()?.envio_gratis_desde) || 0;
+  }
+
+  envioACoordinarCatalogo(): boolean {
+    return !!this.adminStore.catalogo()?.envio_a_coordinar;
+  }
+
+  private obtenerPrecioContadoDeStore(presentacionId: number): number | null {
+    if (!this.permitePrecioContadoIndividual()) return null;
+
+    for (const prod of this.adminStore.productos()) {
+      const pres = prod.presentaciones?.find(pr => pr.id === presentacionId);
+      if (pres) {
+        return pres.precio_contado != null && Number(pres.precio_contado) > 0
+          ? Number(pres.precio_contado)
+          : null;
+      }
+    }
+    return null;
+  }
+
+  private getFactorEfectivoItem(precioUnitario: number, presentacionId: number): number {
+    if (precioUnitario <= 0) return 0;
+
+    const precioContadoFijo = this.obtenerPrecioContadoDeStore(presentacionId);
+    if (precioContadoFijo !== null) {
+      return precioContadoFijo < precioUnitario
+        ? (precioUnitario - precioContadoFijo) / precioUnitario
+        : 0;
+    }
+
+    const porcGlobal = this.descuentoEfectivoCatalogo();
+    return porcGlobal > 0 ? porcGlobal / 100 : 0;
+  }
+
+  esPagoEfectivoPedido(): boolean {
+    const p = this.pedidoEditable();
+    if (!p || p.metodo_entrega === this.metodosEntrega.ENVIO_CORREO_ARG) return false;
+    return Boolean(p.metodo_pago?.toLowerCase().includes(this.mediosPago.EFECTIVO.toLowerCase()));
+  }
+
+  getPrecioEfectivoItem(item: { precio_unitario: number; presentacion_id: number }): number | null {
+    const precioUnitario = Number(item.precio_unitario);
+    const factor = this.getFactorEfectivoItem(precioUnitario, item.presentacion_id);
+    if (factor <= 0) return null;
+    return Number((precioUnitario * (1 - factor)).toFixed(2));
+  }
 
   onMetodoCambio() {
     this.recalcularTotalesDinamicos();
@@ -451,7 +523,7 @@ export class PedidoPreview implements OnInit, OnDestroy {
   recalcularTotalesDinamicos() {
     this.pedidoEditable.update(p => {
       if (!p) return p;
-      
+
       if (!p.productos || p.productos.length === 0) {
         p.subtotal = 0;
         p.descuento_cupon = 0;
@@ -462,7 +534,10 @@ export class PedidoPreview implements OnInit, OnDestroy {
         return { ...p };
       }
 
-      p.subtotal = p.productos.reduce((acc, item) => acc + (item.cantidad * Number(item.precio_unitario)), 0);
+      p.subtotal = p.productos.reduce(
+        (acc, item) => acc + (item.cantidad * Number(item.precio_unitario)),
+        0
+      );
 
       if (p.cupon_codigo) {
         if (p.cupon_es_porcentaje) {
@@ -475,12 +550,23 @@ export class PedidoPreview implements OnInit, OnDestroy {
         p.descuento_cupon = 0;
       }
 
-      const pagoEfectivo = p.metodo_pago && p.metodo_pago.toLowerCase().includes('efectivo');
-      const porcEfectivo = this.descuentoEfectivoCatalogo();
-      
-      if (pagoEfectivo && porcEfectivo > 0 && p.metodo_entrega !== this.metodosEntrega.ENVIO_CORREO_ARG) {
-        const baseParaEfectivo = p.subtotal - p.descuento_cupon;
-        p.descuento_pago_efectivo = baseParaEfectivo * (porcEfectivo / 100);
+      const pagoEfectivo =
+        p.metodo_entrega !== this.metodosEntrega.ENVIO_CORREO_ARG &&
+        Boolean(p.metodo_pago?.toLowerCase().includes(this.mediosPago.EFECTIVO.toLowerCase()));
+
+      const factorCupon = p.subtotal > 0 ? p.descuento_cupon / p.subtotal : 0;
+
+      if (pagoEfectivo) {
+        let descuentoEfectivoAcumulado = 0;
+        for (const item of p.productos) {
+          const precioUnitario = Number(item.precio_unitario);
+          const subtotalBrutoItem = precioUnitario * item.cantidad;
+          const subtotalPostCupon = subtotalBrutoItem * (1 - factorCupon);
+          const factorEfectivo = this.getFactorEfectivoItem(precioUnitario, item.presentacion_id);
+
+          descuentoEfectivoAcumulado += subtotalPostCupon * factorEfectivo;
+        }
+        p.descuento_pago_efectivo = descuentoEfectivoAcumulado;
       } else {
         p.descuento_pago_efectivo = 0;
       }
@@ -503,7 +589,9 @@ export class PedidoPreview implements OnInit, OnDestroy {
         p.envio_a_coordinar = false;
       }
 
-      p.total_final = (p.subtotal - p.descuento_cupon - p.descuento_pago_efectivo) + Number(p.costo_envio || 0);
+      p.total_final =
+        (p.subtotal - p.descuento_cupon - p.descuento_pago_efectivo) +
+        Number(p.costo_envio || 0);
 
       return { ...p };
     });

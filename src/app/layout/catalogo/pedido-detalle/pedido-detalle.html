@@ -278,17 +278,31 @@
                                 <div class="flex flex-col divide-y divide-gray-100">
                                     @for (item of p.productos; track $index) {
                                         <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
-                                            <div class="flex flex-col">
-                                                <span class="font-medium text-gray-800">
-                                                    {{ item.cantidad }} x {{ item.producto_nombre }}
-                                                </span>
-                                                <span class="text-[11px] text-gray-500 font-light">
-                                                    {{ item.presentacion_unidad }}
-                                                    @if (item.cantidad >= 2) {
-                                                        · ${{ item.precio_unitario | number:'1.0-0' }} c/u
+                                            <div class="flex items-center gap-3 min-w-0">
+                                                <div class="relative size-18 shrink-0 bg-gray-50 flex items-center justify-center">
+                                                    <span class="absolute -top-2 -right-2 z-10 size-5 flex items-center justify-center bg-gray-500 text-white text-[11px] rounded-none">
+                                                        x{{ item.cantidad }}
+                                                    </span>
+                                                    @if (item.imagen) {
+                                                        <img [src]="item.imagen" [alt]="item.producto_nombre" class="w-full h-full object-cover">
+                                                    } @else {
+                                                        <app-icon name="photo" classes="size-6 text-brand-accent/40 fill-current" />
                                                     }
-                                                </span>
+                                                </div>
+
+                                                <div class="flex flex-col min-w-0">
+                                                    <span class="font-medium text-gray-800 truncate">
+                                                        {{ item.producto_nombre }}
+                                                    </span>
+                                                    <span class="text-[11px] text-gray-500 font-light">
+                                                        {{ item.presentacion_unidad }}
+                                                        @if (item.cantidad >= 2) {
+                                                            · ${{ item.precio_unitario | number:'1.0-0' }} c/u
+                                                        }
+                                                    </span>
+                                                </div>
                                             </div>
+
                                             <span class="font-medium text-black shrink-0">
                                                 ${{ item.subtotal | number:'1.0-0' }}
                                             </span>

@@ -65,13 +65,34 @@
                  
                 <div class="flex flex-col gap-3">
                     @for (item of cartService.items(); track item.presentacionId) {
+                        @let tieneImagenValida = !!item.imagen && !imagenesConError()[item.presentacionId];
+                        @let imgCargada = !!imagenesCargadas()[item.presentacionId];
+                        @let precioEfUnit = puedeVerPrecioEfectivo() ? cartService.getPrecioEfectivoUnitario(item) : null;
+
                         <div class="flex items-center gap-2.5">
-                            <div class="relative shrink-0">
-                                <img [src]="item.imagen || 'https://placehold.co/100x100?text=%F0%9F%93%A6'"
-                                    class="size-14 rounded-xs object-cover bg-brand-bg">
+                            <div class="relative shrink-0 size-14">
+                                <div class="relative size-14 rounded-md bg-gray-100 overflow-hidden"
+                                    [class.animate-pulse]="tieneImagenValida && !imgCargada">
+                                    
+                                    <div class="absolute inset-0 flex items-center justify-center text-brand-accent/40 transition-opacity duration-300 pointer-events-none"
+                                        [class.opacity-0]="tieneImagenValida && imgCargada">
+                                        <app-icon name="photo" classes="size-6 fill-current" />
+                                    </div>
+
+                                    @if (tieneImagenValida) {
+                                        <img [src]="item.imagen"
+                                            (load)="onImagenCargada(item.presentacionId)"
+                                            (error)="onImagenError(item.presentacionId)"
+                                            [alt]="item.nombre"
+                                            class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-out"
+                                            [class.opacity-0]="!imgCargada"
+                                            [class.opacity-100]="imgCargada">
+                                    }
+                                </div>
+
                                 @if (item.precio < item.precio_base) { 
                                     @let ahorro = getPorcentaje(item.precio_base, item.precio);
-                                    <span class="absolute -top-1.5 -left-1.5 bg-green-600 text-white text-[10px] font-medium px-1 py-0.5 rounded-md shadow-sm border border-white tracking-wide">
+                                    <span class="absolute -top-1.5 -left-1.5 z-10 bg-green-600 text-white text-[10px] font-medium px-1 py-0.5 rounded-md shadow-sm border border-white tracking-wide">
                                         {{ ahorro }}%
                                     </span>
                                 }
@@ -100,21 +121,32 @@
                                             ${{ item.precio | number:'1.0-0' }} c/u
                                         </span>
                                     }
+
+                                    @if (precioEfUnit !== null) {
+                                        <div class="flex items-center gap-1 mt-0.5">
+                                            @if (cartService.isCashPayment()) {
+                                                <app-icon name="check" classes="size-3 text-green-600 fill-current shrink-0" />
+                                            }
+                                            <span class="text-[11px] text-green-600 tracking-tighter leading-tight"
+                                                [class.font-semibold]="cartService.isCashPayment()"
+                                                [class.font-medium]="!cartService.isCashPayment()">
+                                                ${{ precioEfUnit * item.cantidad | number:'1.0-0' }} en efectivo
+                                            </span>
+                                        </div>
+                                    }
                                 </div>
                             </div>
                             
                             <div class="flex flex-col items-center gap-1.5">
-
+                                <!-- Tus controles de cantidad sin cambios -->
                                 <div class="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
                                     <button (click)="manejarClickRestar(item)"
                                             class="size-8 flex items-center justify-center bg-white rounded-lg shadow-sm active:scale-90 transition-transform md:hover:bg-gray-50">
-                                                                                                                                                                                                
                                         @if (itemParaEliminar() === item.presentacionId) {
                                             <app-icon name="trash" classes="size-5 fill-current text-red-500 animate-in zoom-in duration-200" />
                                         } @else {
                                             <app-icon name="remove" classes="size-4 fill-current text-brand-text animate-in zoom-in duration-200" />
                                         }
-                                        
                                     </button>
 
                                     <div class="min-w-5 overflow-hidden flex items-center justify-center">
@@ -462,9 +494,14 @@
                                             </span>
                                         </div>
 
-                                        @if (catalogo()!.descuento_en_efectivo > 0 && pago.nombre.toLowerCase().includes('efectivo')) {
+                                        @let desgloseEf = cartService.desgloseEfectivo();
+                                        @if (pago.nombre.toLowerCase().includes(MedioPago.EFECTIVO.toLowerCase()) && desgloseEf.ahorroPotencial > 0) {
                                             <span class="bg-green-100 text-green-700 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0">
-                                                -{{ catalogo()!.descuento_en_efectivo }}% OFF
+                                                @if (!desgloseEf.tieneDescuentoIndividual && desgloseEf.porcentajeGlobal > 0) {
+                                                    -{{ desgloseEf.porcentajeGlobal }}% OFF
+                                                } @else {
+                                                    Ahorrás ${{ desgloseEf.ahorroPotencial | number:'1.0-0' }}
+                                                }
                                             </span>
                                         }
                                     </button>
@@ -654,13 +691,16 @@
                     }
 
                     @if (cartService.cashDiscountAmount() > 0) {
+                        @let desgloseEf = cartService.desgloseEfectivo();
                         <div class="flex flex-col animate-in slide-in-from-right duration-300">
                             <div class="flex items-center gap-2 text-sm text-green-600">
                                 <div class="flex items-center gap-1.5">
                                     <span class="font-semibold whitespace-nowrap">Pago en Efectivo</span>
-                                    <span class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded-lg text-[11px] font-black tracking-tight">
-                                        {{ cartService.catalogConfig()?.descuentoEfectivo }}% OFF
-                                    </span>
+                                    @if (!desgloseEf.tieneDescuentoIndividual && desgloseEf.porcentajeGlobal > 0) {
+                                        <span class="bg-green-100 text-green-700 px-1.5 py-0.5 rounded-lg text-[11px] font-black tracking-tight">
+                                            {{ desgloseEf.porcentajeGlobal }}% OFF
+                                        </span>
+                                    }
                                 </div>
                                 <div class="flex-1 border-b-2 border-dotted border-gray-200"></div>
                                 <div class="flex flex-col items-end">

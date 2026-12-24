@@ -8,22 +8,39 @@
                 <div class="flex flex-col gap-3 -mx-4 md:mx-0">
                     
                     <!-- Foto Principal con Swipe y Flechas -->
-                    <div class="relative w-full aspect-4/5 bg-gray-50 overflow-hidden group cursor-pointer"
+                    <div class="relative w-full aspect-4/5 bg-gray-50 overflow-hidden group"
+                        [class.cursor-pointer]="imagenPrincipal() || (prod.imagenes && prod.imagenes.length > 0)"
+                        [class.animate-pulse]="!imagenCargada() && (imagenPrincipal() || (prod.imagenes && prod.imagenes.length > 0))"
                         (click)="abrirVisualizador()"
                         (touchstart)="onTouchStart($event)"
                         (touchend)="onTouchEnd($event, prod.imagenes)">
-                        
+
+                        <!-- Placeholder (sin foto o mientras carga) -->
+                        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-brand-accent/40 transition-opacity duration-300 pointer-events-none"
+                            [class.opacity-0]="imagenCargada() && (imagenPrincipal() || (prod.imagenes && prod.imagenes.length > 0))">
+                            <app-icon name="photo" classes="size-12 fill-current" />
+                            @if (!imagenPrincipal() && (!prod.imagenes || prod.imagenes.length === 0)) {
+                                <span class="text-xs font-medium text-gray-400">Sin imagen</span>
+                            }
+                        </div>
+
                         @if (prod.imagenes && prod.imagenes.length > 0) {
                             @for (img of prod.imagenes; track img.id) {
-                                <img [src]="img.url" 
+                                <img [src]="img.url"
+                                    (load)="imagenPrincipal() === img.url && imagenCargada.set(true)"
                                     class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-in-out"
-                                    [class.opacity-100]="imagenPrincipal() === img.url"
-                                    [class.opacity-0]="imagenPrincipal() !== img.url"
+                                    [class.opacity-100]="imagenPrincipal() === img.url && imagenCargada()"
+                                    [class.opacity-0]="imagenPrincipal() !== img.url || !imagenCargada()"
                                     [class.pointer-events-none]="imagenPrincipal() !== img.url"
                                     alt="Foto {{ prod.nombre }}">
                             }
                         } @else if (imagenPrincipal()) {
-                            <img [src]="imagenPrincipal()" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500">
+                            <img [src]="imagenPrincipal()"
+                                (load)="imagenCargada.set(true)"
+                                alt="Foto {{ prod.nombre }}"
+                                class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
+                                [class.opacity-100]="imagenCargada()"
+                                [class.opacity-0]="!imagenCargada()">
                         }
 
                         <!-- Flechas Desktop (Ocultas en mobile, visibles al hacer hover en PC) -->
@@ -93,9 +110,9 @@
                             </div>
                             
                             <!-- Precio Efectivo si aplica -->
-                            @if (adminStore.catalogo()!.descuento_en_efectivo > 0) {
+                            @if (precioEfectivo(); as precioEf) {
                                 <p class="text-xs font-medium text-green-600 mt-1">
-                                    ${{ (pres.precio_descuento || pres.precio) * (1 - adminStore.catalogo()!.descuento_en_efectivo / 100) | number:'1.0-0' }} abonando en efectivo
+                                    ${{ precioEf | number:'1.0-0' }} abonando en efectivo
                                 </p>
                             }
                         </div>

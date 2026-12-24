@@ -14,6 +14,7 @@ export interface Presentacion {
   precio_costo: number | null;
   stock: number | null;
   precio_descuento: number | null;
+  precio_contado: number | null;
   activo: boolean;
 
   plantilla_id?: number | null;
@@ -25,6 +26,7 @@ export interface PresentacionForm {
   precio: number | null;
   precio_descuento: number | null;
   precio_costo: number | null;
+  precio_contado: number | null;
   stock: number | null;
   activo: boolean;
 

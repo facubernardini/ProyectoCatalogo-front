@@ -92,6 +92,7 @@ export class PedidoForm implements OnInit, OnDestroy {
             nombreProducto: prod.nombre,
             unidadVenta: pres.unidad_venta,
             precioFinal: pres.precio_descuento || pres.precio,
+            precioContado: pres.precio_contado != null ? Number(pres.precio_contado) : null,
             imagen: prod.imagen
           });
         }
@@ -169,6 +170,7 @@ export class PedidoForm implements OnInit, OnDestroy {
             nombreProducto: prod.nombre,
             unidadVenta: pres.unidad_venta,
             precioFinal: pres.precio_descuento || pres.precio,
+            precioContado: pres.precio_contado != null ? Number(pres.precio_contado) : null,
             imagen: prod.imagen
           });
         }
@@ -239,6 +241,7 @@ export class PedidoForm implements OnInit, OnDestroy {
           producto_nombre: item.nombreProducto,
           presentacion_unidad: item.unidadVenta,
           precio_unitario: item.precioFinal,
+          precio_contado: item.precioContado ?? null,
           cantidad: 1,
           imagen: item.imagen
         };
@@ -294,16 +297,82 @@ export class PedidoForm implements OnInit, OnDestroy {
     return productos.reduce((total, prod) => total + (prod.precio_unitario * prod.cantidad), 0);
   }
 
-  calcularMontoDescuento(): number {
-    const formData = this.pedidoFormService.formData();
-    const pagoEfectivo = formData.metodo_pago === 'Efectivo';
-    const porcentajeDescuento = this.descuentoEfectivoCatalogo();
-    
-    if (pagoEfectivo && porcentajeDescuento > 0) {
-      const subtotal = this.calcularSubtotal();
-      return (subtotal * porcentajeDescuento) / 100;
+  permitePrecioContadoIndividual(): boolean {
+    return Boolean(this.adminStore.catalogo()?.permite_precio_contado_individual);
+  }
+
+  esPagoEfectivo(): boolean {
+    return this.pedidoFormService.formData().metodo_pago === this.mediosPago.EFECTIVO;
+  }
+
+  getFactorEfectivoItem(precioVigente: number, precioContado?: number | null): number {
+    if (precioVigente <= 0) return 0;
+
+    // 1. Prioridad: precio_contado individual (si está activo en el catálogo)
+    if (
+      this.permitePrecioContadoIndividual() &&
+      precioContado != null &&
+      Number(precioContado) > 0
+    ) {
+      const precioFijo = Number(precioContado);
+      return precioFijo < precioVigente
+        ? (precioVigente - precioFijo) / precioVigente
+        : 0;
     }
+
+    // 2. Fallback: porcentaje general de la tienda
+    const porcentajeGlobal = this.descuentoEfectivoCatalogo();
+    if (porcentajeGlobal > 0) {
+      return porcentajeGlobal / 100;
+    }
+
     return 0;
+  }
+
+  getPrecioEfectivoItem(prod: ProductoPedidoForm): number | null {
+    const factor = this.getFactorEfectivoItem(prod.precio_unitario, prod.precio_contado);
+    if (factor <= 0) return null;
+    return Number((prod.precio_unitario * (1 - factor)).toFixed(2));
+  }
+
+  desgloseEfectivo(): {
+    ahorroPotencial: number;
+    tieneDescuentoIndividual: boolean;
+    porcentajeGlobal: number;
+  } {
+    const productos = this.pedidoFormService.formData().productos;
+    const porcentajeGlobal = this.descuentoEfectivoCatalogo();
+
+    if (!productos || productos.length === 0) {
+      return { ahorroPotencial: 0, tieneDescuentoIndividual: false, porcentajeGlobal };
+    }
+
+    let ahorroPotencial = 0;
+    let tieneDescuentoIndividual = false;
+
+    for (const prod of productos) {
+      if (
+        this.permitePrecioContadoIndividual() &&
+        prod.precio_contado != null &&
+        Number(prod.precio_contado) > 0
+      ) {
+        tieneDescuentoIndividual = true;
+      }
+
+      const factor = this.getFactorEfectivoItem(prod.precio_unitario, prod.precio_contado);
+      ahorroPotencial += prod.precio_unitario * prod.cantidad * factor;
+    }
+
+    return {
+      ahorroPotencial: Number(ahorroPotencial.toFixed(2)),
+      tieneDescuentoIndividual,
+      porcentajeGlobal
+    };
+  }
+
+  calcularMontoDescuento(): number {
+    if (!this.esPagoEfectivo()) return 0;
+    return this.desgloseEfectivo().ahorroPotencial;
   }
 
   calcularSubtotalConDescuentos(): number {

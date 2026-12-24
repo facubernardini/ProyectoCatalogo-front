@@ -42,6 +42,7 @@ export class ProductPreview {
       precio: null as any,
       precio_costo: null,
       precio_descuento: null,
+      precio_contado: null,
       stock: null,
       activo: true,
       plantilla_id: null

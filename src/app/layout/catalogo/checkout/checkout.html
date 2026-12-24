@@ -586,11 +586,15 @@
                         @for (item of cartService.items(); track item.presentacionId) {
                             <div class="flex items-center gap-4">
                                 <!-- Imagen y Badge -->
-                                <div class="relative size-18 shrink-0 bg-white">
-                                    <span class="absolute -top-2 -right-2 size-5 flex items-center justify-center bg-gray-500 text-white text-[11px] rounded-none">
+                                <div class="relative size-18 shrink-0 bg-gray-50 flex items-center justify-center border border-gray-100">
+                                    <span class="absolute -top-2 -right-2 z-10 size-5 flex items-center justify-center bg-gray-500 text-white text-[11px] rounded-none">
                                         x{{ item.cantidad }}
                                     </span>
-                                    <img [src]="item.imagen" alt="Producto" class="w-full h-full object-cover">
+                                    @if (item.imagen) {
+                                        <img [src]="item.imagen" alt="Producto" class="w-full h-full object-cover">
+                                    } @else {
+                                        <app-icon name="photo" classes="size-6 text-brand-accent/40 fill-current" />
+                                    }
                                 </div>
                                 
                                 <!-- Nombre y Unidad -->

@@ -1,6 +1,7 @@
-import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 
 export interface ColorVariante {
   nombre: string;
@@ -16,6 +17,7 @@ export interface PresentacionUI {
   color_hex: string | null;
   precio: number;
   precio_descuento: number | null;
+  precio_contado: number | null;
   stock: number | null;
   activo: boolean;
 }
@@ -27,6 +29,8 @@ export interface PresentacionUI {
   templateUrl: './variantes-indumentaria.html'
 })
 export class VariantesIndumentaria {
+  public adminStore = inject(AdminStoreService);
+  
   @Input() variantesIniciales: any[] = [];
 
   @Output() variantesActualizadas = new EventEmitter<PresentacionUI[]>();
@@ -34,6 +38,7 @@ export class VariantesIndumentaria {
 
   precioBase: number | null = 0;
   precioOferta: number | null = null;
+  precioContado: number | null = null;
 
   // Signals para manejar el estado local
   talles = signal<string[]>([]);
@@ -75,16 +80,33 @@ export class VariantesIndumentaria {
       const variantesCargadas = this.variantesIniciales.map(v => ({
         ...v,
         id_temporal: v.id_temporal || Math.random().toString(36).substring(2, 9),
-        precio: Number(v.precio)
+        precio: Number(v.precio),
+        precio_contado: v.precio_contado != null ? Number(v.precio_contado) : null
       }));
       
       this.variantes.set(variantesCargadas);
       
       this.precioBase = variantesCargadas[0]?.precio || 0;
       this.precioOferta = variantesCargadas[0]?.precio_descuento || null;
+      this.precioContado = variantesCargadas[0]?.precio_contado || null;
       
       this.variantesActualizadas.emit(this.variantes());
     }
+  }
+
+  get placeholderPrecioContado(): string {
+    const descuento = this.adminStore.catalogo()?.descuento_en_efectivo || 0;
+    if (descuento <= 0) return '(Opcional)';
+
+    const base =
+      this.precioOferta && this.precioBase && this.precioOferta < this.precioBase
+        ? this.precioOferta
+        : this.precioBase || 0;
+
+    if (base <= 0) return `Automático (${descuento}% OFF)`;
+
+    const montoAuto = Math.round(base * (1 - descuento / 100));
+    return `${montoAuto} (${descuento}% OFF)`;
   }
 
   // --- LÓGICA DE TALLES ---
@@ -162,7 +184,8 @@ export class VariantesIndumentaria {
           nuevasVariantes.push({
               ...existente,
               precio: this.precioBase || 0,
-              precio_descuento: this.precioOferta
+              precio_descuento: this.precioOferta,
+              precio_contado: this.precioContado || null,
           });
         } else {
           nuevasVariantes.push({
@@ -174,6 +197,7 @@ export class VariantesIndumentaria {
             color_hex: color?.hex || null,
             precio: this.precioBase || 0,
             precio_descuento: this.precioOferta,
+            precio_contado: this.precioContado || null,
             stock: null,
             activo: true
           });
@@ -197,7 +221,8 @@ export class VariantesIndumentaria {
       return vars.map(v => ({
         ...v,
         precio: this.precioBase || 0,
-        precio_descuento: this.precioOferta
+        precio_descuento: this.precioOferta,
+        precio_contado: this.precioContado && this.precioContado > 0 ? this.precioContado : null
       }));
     });
     

@@ -12,10 +12,11 @@ import { getContrastColor } from 'src/app/shared/utils/obtener-color-contraste.u
 import { obtenerSlugDesdeSubdominio } from 'src/app/shared/utils/obtener-subdominio.util';
 import { DetallePedidoSkeleton } from 'src/app/shared/components/detalle-pedido-skeleton/detalle-pedido-skeleton';
 import { Toast } from 'src/app/shared/components/toast/toast';
+import { Icon } from 'src/app/shared/components/icon';
 
 @Component({
   selector: 'app-pedido-detalle',
-  imports: [CommonModule, DetallePedidoSkeleton, Toast],
+  imports: [CommonModule, DetallePedidoSkeleton, Toast, Icon],
   templateUrl: './pedido-detalle.html',
   styleUrl: './pedido-detalle.css',
 })

@@ -6,7 +6,7 @@
     border-bottom: none;
     
     /* 2. Redondeo solo arriba (equivale a rounded-t-xl) */
-    border-radius: 0.75rem 0.75rem 0 0; 
+    border-radius: 0.5rem 0.5rem 0 0; 
     
     /* 3. Espacio para que respiren los dientes y no se peguen a la otra tarjeta */
     margin-bottom: 6px; 

@@ -46,6 +46,8 @@ export class ProductoDetalle implements OnInit {
   imagenPrincipal = signal<string | null>(null);
   talleSeleccionado = signal<string | null>(null);
   colorSeleccionado = signal<string | null>(null);
+
+  imagenCargada = signal<boolean>(false);
   
   touchStartX = 0;
 
@@ -166,6 +168,32 @@ export class ProductoDetalle implements OnInit {
     const url = this.imagenPrincipal();
     const index = prod.imagenes.findIndex(img => img.url === url);
     return index !== -1 ? index + 1 : 1;
+  });
+
+  precioEfectivo = computed<number | null>(() => {
+    const pres = this.presentacionActiva();
+    const catalogo = this.adminStore.catalogo();
+    if (!pres || !catalogo) return null;
+
+    const precioVigente = Number(pres.precio_descuento || pres.precio);
+
+    // 1. Prioridad: precio_contado individual (solo si está habilitado en el catálogo)
+    if (
+      catalogo.permite_precio_contado_individual &&
+      pres.precio_contado != null &&
+      Number(pres.precio_contado) > 0
+    ) {
+      const precioFijo = Number(pres.precio_contado);
+      return precioFijo < precioVigente ? precioFijo : null;
+    }
+
+    // 2. Fallback: descuento global en efectivo
+    const descuentoGlobal = Number(catalogo.descuento_en_efectivo || 0);
+    if (descuentoGlobal > 0) {
+      return Math.round(precioVigente * (1 - descuentoGlobal / 100));
+    }
+
+    return null;
   });
 
   constructor() {
@@ -325,6 +353,10 @@ export class ProductoDetalle implements OnInit {
   }
 
   abrirVisualizador() {
+    const prod = this.productoActual();
+    const tieneFoto = Boolean(this.imagenPrincipal()) || Boolean(prod?.imagenes?.length);
+    if (!tieneFoto) return;
+
     this.visualizadorAbierto.set(true);
     document.body.style.overflow = 'hidden';
   }

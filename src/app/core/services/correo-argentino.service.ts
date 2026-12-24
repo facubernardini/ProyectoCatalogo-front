@@ -49,6 +49,24 @@ export class CorreoArgentinoService {
     this.codigoPostal.set('');
   }
 
+  private obtenerProductosSinCorreo(
+    itemsCarrito: CartItem[],
+    productosTotales: Producto[]
+  ): Producto[] {
+    const noPermitidos: Producto[] = [];
+    const agregados = new Set<number>();
+
+    for (const item of itemsCarrito) {
+      const producto = productosTotales.find(p => p.id === item.productoId);
+      if (producto && producto.permite_envio_correo === false && !agregados.has(producto.id)) {
+        agregados.add(producto.id);
+        noPermitidos.push(producto);
+      }
+    }
+
+    return noPermitidos;
+  }
+
   cotizarEnvio(
     slugTienda: string,
     cpDestino: string,
@@ -56,6 +74,10 @@ export class CorreoArgentinoService {
     producto: Producto,
     presentacionActiva?: any
   ): Observable<RateDTO[]> {
+    if (producto.permite_envio_correo === false) {
+      return throwError(() => new Error(`"${producto.nombre}" no está disponible para envío por Correo Argentino.`));
+    }
+
     const cpLimpio = String(cpDestino ?? '').trim();
     if (cpLimpio.length < 4) {
       return throwError(() => new Error('Ingresá un código postal válido.'));
@@ -93,6 +115,13 @@ export class CorreoArgentinoService {
     productosTotales: Producto[],
     plantillaDefaultCatalogo?: PlantillaDimensionDTO | null
   ): Observable<ResponseRatesDTO> {
+    const sinCorreo = this.obtenerProductosSinCorreo(itemsCarrito, productosTotales);
+    
+    if (sinCorreo.length > 0) {
+      const nombres = sinCorreo.map(p => p.nombre).join(', ');
+      return throwError(() => new Error(`Los siguientes productos no se pueden enviar por Correo Argentino: ${nombres}.`));
+    }
+
     const cpLimpio = String(cpDestino ?? '').trim();
     if (cpLimpio.length < 4) {
       return throwError(() => new Error('Ingresá un código postal válido.'));

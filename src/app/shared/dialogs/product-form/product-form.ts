@@ -52,6 +52,7 @@ export class ProductForm {
     descripcion: '' as string | null,
     imagen: '',
     destacado: false,
+    permite_envio_correo: true,
     
     plantilla_id: null as number | null,
     
@@ -64,7 +65,8 @@ export class ProductForm {
           unidad_venta: '', 
           precio: null, 
           precio_descuento: null, 
-          precio_costo: null, 
+          precio_costo: null,
+          precio_contado: null,
           stock: null, 
           activo: true,
           plantilla_id: null
@@ -119,6 +121,7 @@ export class ProductForm {
           p.marca = p.marca || '';
           p.presentaciones = p.presentaciones.map((pres: any) => ({
              ...pres,
+             precio_contado: pres.precio_contado !== undefined ? pres.precio_contado : null,
              precio_costo: pres.precio_costo !== undefined ? pres.precio_costo : null,
              stock: pres.stock !== undefined ? pres.stock : null
           }));
@@ -131,6 +134,24 @@ export class ProductForm {
         this.resetForm();
       }
     });
+  }
+
+  getPlaceholderPrecioContado(pres: PresentacionForm): string {
+    const descuento = this.adminStore.catalogo()?.descuento_en_efectivo || 0;
+    if (descuento <= 0) return 'Opcional';
+
+    const precioBase = Number(pres.precio) || 0;
+    const precioOferta = Number(pres.precio_descuento) || 0;
+
+    const base =
+      precioOferta > 0 && precioBase > 0 && precioOferta < precioBase
+        ? precioOferta
+        : precioBase;
+
+    if (base <= 0) return `Automático (${descuento}% OFF)`;
+
+    const montoAuto = Math.round(base * (1 - descuento / 100));
+    return `${montoAuto} (${descuento}% OFF)`;
   }
 
   // Indumentaria
@@ -249,12 +270,13 @@ export class ProductForm {
       descripcion: '',
       imagen: '',
       destacado: false,
+      permite_envio_correo: true,
       plantilla_id: null,
       categorias_ids: [],
       tags_ids: [],
       presentaciones: this.adminStore.esIndumentaria()
       ? [] 
-      : [{ unidad_venta: '', precio: null, precio_descuento: null, precio_costo: null, stock: null, activo: true }] as PresentacionForm[]
+      : [{ unidad_venta: '', precio: null, precio_descuento: null, precio_costo: null, precio_contado: null, stock: null, activo: true }] as PresentacionForm[]
     };
 
     this.imagenPendiente = null;
@@ -360,6 +382,7 @@ export class ProductForm {
       unidad_venta: '', 
       precio: null, 
       precio_descuento: null, 
+      precio_contado: null,
       precio_costo: null, 
       stock: null, 
       activo: true,
@@ -425,6 +448,11 @@ export class ProductForm {
 
       if (pres.precio === null || pres.precio <= 0) {
         this.toastService.show(`Variante ${numeroV}: El precio de venta debe ser mayor a 0`, 'error');
+        return;
+      }
+
+      if (pres.precio_contado !== null && pres.precio_contado !== undefined && Number(pres.precio_contado) < 0) {
+        this.toastService.show(`Variante ${numeroV}: El precio de contado no puede ser negativo`, 'error');
         return;
       }
 
