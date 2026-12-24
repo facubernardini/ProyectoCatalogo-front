@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SwipeDownDirective } from 'src/app/core/directives/swipe-down.directive';
 import { Producto } from 'src/app/core/models/producto.model';
@@ -10,6 +10,7 @@ import { ProductoManagerService } from 'src/app/core/services/producto-manager.s
 import { SafeHtmlPipe } from "../../../core/pipes/safe-html.pipe";
 import { DisableNumberScrollDirective } from 'src/app/core/directives/disable-number-scroll.directive';
 import { AuthService } from 'src/app/core/services-backend/auth.ServiceBackend';
+import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 
 @Component({
   selector: 'app-product-preview',
@@ -22,10 +23,15 @@ export class ProductPreview {
   public productoManager = inject(ProductoManagerService);
   public authService = inject(AuthService);
   
+  private adminStore = inject(AdminStoreService);
   private confirmService = inject(ConfirmService);
   private toastService = inject(ToastService);
 
   @ViewChild('presentacionesContainer') presentacionesContainer!: ElementRef;
+
+  public mostrarPrecioContado = computed(() =>
+    Boolean(this.adminStore.catalogo()?.permite_precio_contado_individual)
+  );
 
   agregarPresentacion(producto: Producto) {
     if (!producto.presentaciones) {
@@ -109,19 +115,33 @@ export class ProductPreview {
 
   datosInvalidos(producto: Producto): boolean {
     if (!producto || !producto.presentaciones || producto.presentaciones.length === 0) return true;
-    
+
     return producto.presentaciones.some(p => {
       // 1. Unidad vacía
       if (!p.unidad_venta || p.unidad_venta.toString().trim() === '') return true;
-      
+
       // 2. Precio vacío o <= 0
       if (p.precio === null || p.precio === undefined || p.precio.toString().trim() === '' || Number(p.precio) <= 0) return true;
 
       if (p.precio_costo && (p.precio_costo > p.precio)) return true;
-      
+
       // 3. Descuento inválido (mayor o igual al precio)
-      const descuentoInvalido = p.precio_descuento !== null && p.precio_descuento !== undefined && p.precio_descuento !== '' as any && Number(p.precio_descuento) >= Number(p.precio);
+      const descuentoInvalido =
+        p.precio_descuento !== null &&
+        p.precio_descuento !== undefined &&
+        p.precio_descuento !== '' as any &&
+        Number(p.precio_descuento) >= Number(p.precio);
       if (descuentoInvalido) return true;
+
+      // 4. Precio contado inválido (solo si el catálogo lo tiene habilitado)
+      if (this.mostrarPrecioContado()) {
+        const contadoInvalido =
+          p.precio_contado !== null &&
+          p.precio_contado !== undefined &&
+          p.precio_contado !== '' as any &&
+          Number(p.precio_contado) >= Number(p.precio);
+        if (contadoInvalido) return true;
+      }
 
       return false;
     });
