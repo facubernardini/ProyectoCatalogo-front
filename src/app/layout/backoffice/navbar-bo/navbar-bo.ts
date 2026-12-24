@@ -7,6 +7,7 @@ import { Icon } from 'src/app/shared/components/icon';
 
 @Component({
   selector: 'app-navbar-bo',
+  standalone: true,
   imports: [CommonModule, RouterModule, Icon],
   templateUrl: './navbar-bo.html',
   styleUrl: './navbar-bo.css',
@@ -18,6 +19,7 @@ export class NavbarBo {
     '/backoffice/inicio',
     '/backoffice/vendedores',
     '/backoffice/catalogos',
+    '/backoffice/estadisticas',
   ];
 
   private rutaActualEvent = toSignal(

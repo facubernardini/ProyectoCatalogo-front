@@ -78,6 +78,12 @@ export const routes: Routes = [
             { path: 'inicio', component: DashboardBO },
             { path: 'vendedores', component: Vendedores },
             { path: 'catalogos', component: Catalogos },
+            {
+                path: 'estadisticas',
+                loadComponent: () =>
+                    import('./layout/backoffice/estadisticas-bo/estadisticas-bo')
+                    .then((m) => m.EstadisticasBo),
+                }
         ]
     },
     

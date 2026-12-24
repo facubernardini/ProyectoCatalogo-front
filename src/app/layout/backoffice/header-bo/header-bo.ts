@@ -45,7 +45,8 @@ export class HeaderBo {
       
       if (url.includes('/vendedores')) this.tituloPagina.set('Vendedores');
       else if (url.includes('/catalogos')) this.tituloPagina.set('Catálogos');
-      else this.tituloPagina.set('Panel');
+      else if (url.includes('/estadisticas')) this.tituloPagina.set('Estadísticas');
+      else this.tituloPagina.set('Panel Administrativo');
     }
   }
 

@@ -29,7 +29,7 @@ export class MenuLateralBo {
   }
 
   esRutaActiva(ruta: string): boolean {
-    if (ruta === '/panel-vendedor/inicio') {
+    if (ruta === '/backoffice/inicio') {
       return this.router.url === ruta;
     }
     
