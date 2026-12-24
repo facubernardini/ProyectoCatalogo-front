@@ -83,7 +83,13 @@ export const routes: Routes = [
                 loadComponent: () =>
                     import('./layout/backoffice/estadisticas-bo/estadisticas-bo')
                     .then((m) => m.EstadisticasBo),
-                }
+            },
+            {
+                path: 'pedidos',
+                loadComponent: () =>
+                    import('./layout/backoffice/pedidos-bo/pedidos-bo')
+                    .then((m) => m.PedidosBo),
+            },
         ]
     },
     

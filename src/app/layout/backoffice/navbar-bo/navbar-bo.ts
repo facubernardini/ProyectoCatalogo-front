@@ -19,6 +19,7 @@ export class NavbarBo {
     '/backoffice/inicio',
     '/backoffice/vendedores',
     '/backoffice/catalogos',
+    '/backoffice/pedidos',
     '/backoffice/estadisticas',
   ];
 

@@ -1,0 +1,86 @@
+<div class="bg-white p-3 pb-4 relative flex flex-col gap-2 transition-all borde-sierra"
+     [class.opacity-75]="pedido().estado === estadoPedido.CANCELADO"
+     [class.bg-gray-50]="pedido().estado === estadoPedido.CANCELADO">
+
+    <!-- SUPERIOR: #Pedido, Fecha, Tienda y Estado -->
+    <div class="flex items-start justify-between gap-2">
+        <div class="flex flex-col min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[10px] font-black text-gray-500 uppercase tracking-wider">
+                    #{{ pedido().numero_pedido }}
+                </span>
+                <span class="size-1 rounded-full bg-gray-300"></span>
+                <span class="text-[10px] font-bold text-gray-500 uppercase tracking-wider">
+                    {{ pedido().creado_el | date:'dd MMM, HH:mm':'-0300' }} hs
+                </span>
+            </div>
+
+            <span class="text-xs font-bold text-brand-text truncate leading-tight">
+                {{ pedido().tienda_nombre }}
+            </span>
+        </div>
+
+        <!-- Badge de Estado -->
+        <span class="shrink-0 px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider"
+              [class.bg-amber-50]="pedido().estado === estadoPedido.PENDIENTE"
+              [class.text-amber-600]="pedido().estado === estadoPedido.PENDIENTE"
+              [class.border-amber-200/60]="pedido().estado === estadoPedido.PENDIENTE"
+              [class.bg-blue-50]="pedido().estado === estadoPedido.EN_PREPARACION || pedido().estado === estadoPedido.DESPACHADO"
+              [class.text-blue-600]="pedido().estado === estadoPedido.EN_PREPARACION || pedido().estado === estadoPedido.DESPACHADO"
+              [class.border-blue-200/60]="pedido().estado === estadoPedido.EN_PREPARACION || pedido().estado === estadoPedido.DESPACHADO"
+              [class.bg-emerald-50]="pedido().estado === estadoPedido.LISTO_PARA_ENTREGAR || pedido().estado === estadoPedido.ENTREGADO"
+              [class.text-emerald-600]="pedido().estado === estadoPedido.LISTO_PARA_ENTREGAR || pedido().estado === estadoPedido.ENTREGADO"
+              [class.border-emerald-200/60]="pedido().estado === estadoPedido.LISTO_PARA_ENTREGAR || pedido().estado === estadoPedido.ENTREGADO"
+              [class.bg-red-50]="pedido().estado === estadoPedido.CANCELADO"
+              [class.text-red-600]="pedido().estado === estadoPedido.CANCELADO"
+              [class.border-red-200/60]="pedido().estado === estadoPedido.CANCELADO">
+            {{ getLabelEstado(pedido().estado) }}
+        </span>
+    </div>
+
+    <!-- MEDIO: Método de Entrega y Método de Pago -->
+    <div class="flex items-center justify-between gap-2 bg-gray-50 p-1.5 rounded-sm border border-gray-200/80"
+         [class.opacity-60]="pedido().estado === estadoPedido.CANCELADO">
+
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="p-1 bg-white rounded-sm border border-gray-200/70 text-gray-400 shrink-0">
+                <app-icon [name]="getIconoEntrega(pedido().metodo_entrega)" classes="size-4 fill-current" />
+            </div>
+            <span class="text-xs font-medium text-gray-600 truncate">
+                {{ pedido().metodo_entrega }}
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <span class="text-xs font-medium text-gray-600">
+                {{ pedido().metodo_pago }}
+            </span>
+            <div class="p-1 bg-white rounded-sm border border-gray-200/70 text-gray-400 shrink-0">
+                <app-icon [name]="getIconoPago(pedido().metodo_pago)" classes="size-4 fill-current" />
+            </div>
+        </div>
+    </div>
+
+    <!-- INFERIOR: Cantidad de Ítems, Cupón y Total -->
+    <div class="flex items-center justify-between gap-2 pt-0.5">
+        <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-medium text-gray-500">
+                {{ pedido().cantidad_items }} {{ pedido().cantidad_items === 1 ? 'ítem' : 'ítems' }}
+            </span>
+
+            @if (pedido().aplico_cupon) {
+                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 bg-emerald-50 text-emerald-600 border border-emerald-200/60 rounded-sm text-[10px] font-bold uppercase tracking-wider">
+                    <app-icon name="ticket" classes="size-3 fill-current" />
+                    Cupón
+                </span>
+            }
+        </div>
+
+        <span class="text-base font-black text-brand-text tracking-tight leading-none"
+              [class.opacity-60]="pedido().estado === estadoPedido.CANCELADO"
+              [class.line-through]="pedido().estado === estadoPedido.CANCELADO">
+            ${{ pedido().total_final | number:'1.0-0' }}
+        </span>
+    </div>
+
+</div>

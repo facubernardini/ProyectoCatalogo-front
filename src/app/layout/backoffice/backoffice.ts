@@ -46,6 +46,7 @@ export class Backoffice {
     if (url.includes('inicio')) return 'Panel Principal';
     if (url.includes('vendedores')) return 'Panel Vendedores';
     if (url.includes('catalogos')) return 'Panel Catálogos';
+    if (url.includes('pedidos')) return 'Panel Pedidos';
     if (url.includes('estadisticas')) return 'Panel Estadísticas';
     
     return 'Panel Administrador';

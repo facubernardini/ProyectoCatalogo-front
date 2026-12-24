@@ -55,6 +55,17 @@
                 Catálogos
             </button>
 
+            <button (click)="navegar('/backoffice/pedidos')"
+                [class.bg-brand-accent/10]="esRutaActiva('/backoffice/pedidos')"
+                [class.text-brand-accent]="esRutaActiva('/backoffice/pedidos')"
+                [class.text-gray-500]="!esRutaActiva('/backoffice/pedidos')"
+                [class.hover:bg-gray-100]="!esRutaActiva('/backoffice/pedidos')"
+                class="flex items-center gap-3 px-3 py-2.5 rounded-lg font-bold text-sm transition-all w-full text-left group">
+                <app-icon [name]="esRutaActiva('/backoffice/pedidos') ? 'receipt-fill' : 'receipt'" 
+                          classes="size-5 fill-current transition-transform group-active:scale-95" />
+                Pedidos
+            </button>
+
             <button (click)="navegar('/backoffice/estadisticas')"
                 [class.bg-brand-accent/10]="esRutaActiva('/backoffice/estadisticas')"
                 [class.text-brand-accent]="esRutaActiva('/backoffice/estadisticas')"
