@@ -1,8 +1,8 @@
 <nav class="w-full bg-white border-t rounded-t-2xl border-gray-200 z-40 pb-[env(safe-area-inset-bottom)]">
     <div class="max-w-lg mx-auto relative">
         
-        <!-- LA BARRA DESLIZANTE -->
-        <div class="absolute top-0 left-0 w-1/3 h-0.5 transition-all duration-300 ease-out z-50 flex justify-center"
+        <!-- LA BARRA DESLIZANTE (Actualizada a w-1/5) -->
+        <div class="absolute top-0 left-0 w-1/5 h-0.5 transition-all duration-300 ease-out z-50 flex justify-center"
             [class.opacity-0]="indiceActivo() === -1"
             [style.transform]="'translateX(' + (indiceActivo() === -1 ? 0 : indiceActivo() * 100) + '%)'">
             
@@ -23,7 +23,7 @@
                 </span>
             </button>
 
-            <!-- PRODUCTOS -->
+            <!-- VENDEDORES -->
             <button (click)="navegar('/backoffice/vendedores')"
                [class.text-brand-accent]="esRutaActiva('/backoffice/vendedores')"
                [class.text-gray-400]="!esRutaActiva('/backoffice/vendedores')"
@@ -34,7 +34,7 @@
                 </span>
             </button>
 
-            <!-- PEDIDOS -->
+            <!-- CATÁLOGOS -->
             <button (click)="navegar('/backoffice/catalogos')"
                [class.text-brand-accent]="esRutaActiva('/backoffice/catalogos')"
                [class.text-gray-400]="!esRutaActiva('/backoffice/catalogos')"
@@ -42,6 +42,28 @@
                 <app-icon [name]="esRutaActiva('/backoffice/catalogos') ? 'shop-fill' : 'shop'" classes="size-6 fill-current"/>
                 <span class="text-[11px] font-semibold tracking-wide transition-all" [class.font-bold]="esRutaActiva('/backoffice/catalogos')">
                     Catálogos
+                </span>
+            </button>
+
+            <!-- PEDIDOS -->
+            <button (click)="navegar('/backoffice/pedidos')"
+               [class.text-brand-accent]="esRutaActiva('/backoffice/pedidos')"
+               [class.text-gray-400]="!esRutaActiva('/backoffice/pedidos')"
+               class="flex flex-col items-center justify-center gap-1 p-1.5 flex-1 transition-colors duration-300">
+                <app-icon [name]="esRutaActiva('/backoffice/pedidos') ? 'receipt-fill' : 'receipt'" classes="size-6 fill-current"/>
+                <span class="text-[11px] font-semibold tracking-wide transition-all" [class.font-bold]="esRutaActiva('/backoffice/pedidos')">
+                    Pedidos
+                </span>
+            </button>
+
+            <!-- ESTADÍSTICAS -->
+            <button (click)="navegar('/backoffice/estadisticas')"
+               [class.text-brand-accent]="esRutaActiva('/backoffice/estadisticas')"
+               [class.text-gray-400]="!esRutaActiva('/backoffice/estadisticas')"
+               class="flex flex-col items-center justify-center gap-1 p-1.5 flex-1 transition-colors duration-300">
+                <app-icon name="chart" classes="size-6 fill-current"/>
+                <span class="text-[11px] font-semibold tracking-wide transition-all" [class.font-bold]="esRutaActiva('/backoffice/estadisticas')">
+                    Estadísticas
                 </span>
             </button>
 

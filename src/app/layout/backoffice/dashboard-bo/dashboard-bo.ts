@@ -32,9 +32,9 @@ export class DashboardBO {
     haceUnaSemana.setDate(haceUnaSemana.getDate() - this.diasInactividad);
 
     return this.vendedores().filter(v => {
-      if (!v.ultimo_login) return true;
+      if (!v.ultima_actividad) return true;
       
-      const fechaUltimoIngreso = new Date(v.ultimo_login);
+      const fechaUltimoIngreso = new Date(v.ultima_actividad);
       
       return fechaUltimoIngreso < haceUnaSemana;
     }).length;

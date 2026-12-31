@@ -31,7 +31,7 @@
                         (ngModelChange)="onSearchChange($event)"
                         (keyup.enter)="searchInput.blur()"
                         placeholder="Buscar..."
-                        class="w-full bg-gray-50 border border-gray-100 rounded-xl py-3 pl-11 pr-10 text-base text-brand-text outline-none focus:bg-white focus:ring-2 focus:ring-brand-accent/40 transition-all duration-300 shadow-inner">
+                        class="w-full bg-gray-50 border border-gray-100 rounded-lg py-3 pl-11 pr-10 text-base text-brand-text outline-none focus:bg-white focus:ring-2 focus:ring-brand-accent/40 transition-all duration-300 shadow-inner">
 
 
                     @if (isBuscando()) {
@@ -50,7 +50,7 @@
 
                 <button (click)="abrirFiltros()"
                         [class]="ordenSeleccionado() !== 'default' ? 'bg-brand-accent/10 border-brand-accent/30 text-brand-accent' : 'bg-gray-50 border-gray-100 text-gray-500'"
-                        class="shrink-0 size-12.5 flex items-center justify-center border rounded-xl active:scale-95 transition-all">
+                        class="shrink-0 size-12.5 flex items-center justify-center border rounded-lg active:scale-95 transition-all">
                     <app-icon name="filter" classes="size-5 fill-current" />
                 </button>
             </div>

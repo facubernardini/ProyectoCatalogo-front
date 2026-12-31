@@ -5,7 +5,7 @@
             <div class="w-full max-w-4xl mx-auto flex flex-col gap-3">
 
                 <!-- FILA 1: KPIs Principales (Con el selector integrado) -->
-                <div class="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
+                <div class="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col">
                     
                     <!-- ENCABEZADO DE LA CARD  -->
                     <div class="flex items-center justify-between mb-3">
@@ -13,7 +13,7 @@
                         <!-- Título a la izquierda -->
                         <div class="flex items-center gap-2">
                             <app-icon name="resumen-mes" classes="size-4 fill-current text-gray-500" />
-                            <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500">Resumen del Mes</h2>
+                            <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Resumen del Mes</h2>
                         </div>
 
                         <!-- Selector de Mes Personalizado (A la derecha) -->
@@ -22,19 +22,19 @@
                             <!-- Botón Principal -->
                             <button type="button"
                                     (click)="isDropdownMesOpen.set(!isDropdownMesOpen())"
-                                    class="flex items-center justify-between gap-3 px-3 py-1.5 bg-gray-50 border border-gray-100 md:hover:bg-gray-100 rounded-xl text-xs font-bold text-brand-text outline-none transition-all shadow-sm">
+                                    class="flex items-center justify-between gap-3 px-3 py-1.5 bg-gray-50 border border-gray-200 md:hover:bg-gray-100 rounded-lg text-xs font-bold text-brand-text outline-none transition-all">
                                 
                                 <span>{{ obtenerMesSeleccionadoLabel() }}</span>
                                 
                                 <span class="flex items-center justify-center shrink-0 transition-transform duration-300 ease-in-out" 
                                     [class.rotate-180]="isDropdownMesOpen()">
-                                    <app-icon name="chevron-down" classes="size-3.5 text-gray-400 fill-current" />
+                                    <app-icon name="chevron-down" classes="size-3.5 text-gray-500 fill-current" />
                                 </span>
                             </button>
 
                             <!-- Menú Desplegable -->
                             @if (isDropdownMesOpen()) {
-                                <div class="absolute top-full right-0 w-max min-w-36 mt-1 z-50 bg-white border border-gray-100 rounded-xl shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100">
+                                <div class="absolute top-full right-0 w-max min-w-36 mt-1 z-50 bg-white border border-gray-100 rounded-lg shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100">
                                     
                                     @for (opcion of opcionesMeses; track opcion.valor) {
                                         <button type="button"
@@ -65,9 +65,9 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
 
                         <!-- Métrica: Ingresos Brutos -->
-                        <div class="bg-gray-50/80 rounded-xl p-2.5 border border-gray-100/60 flex flex-col justify-center relative overflow-hidden group">
+                        <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center relative overflow-hidden group">
                             <div class="flex items-center justify-between mb-0.5">
-                                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Ingresos Brutos</span>
+                                <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest">Ingresos Brutos</span>
                                 
                                 <button (click)="toggleBeneficios()" 
                                         class="text-gray-400 md:hover:text-brand-accent active:scale-95 transition-all outline-none p-1 -m-1" 
@@ -103,8 +103,8 @@
                         </div>
 
                         <!-- Métrica: Ganancia Neta -->
-                        <div class="bg-gray-50/80 rounded-xl p-2.5 border border-gray-100/60 flex flex-col justify-center relative overflow-hidden">
-                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Ganancia Neta</span>
+                        <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center relative overflow-hidden">
+                            <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Ganancia Neta</span>
                             
                             <div class="flex items-center gap-2">
                                 @if (adminStore.isLoadingEstadisticas()) {
@@ -133,8 +133,8 @@
                         </div>
 
                         <!-- Métrica: Ventas -->
-                        <div class="bg-gray-50/80 rounded-xl p-2.5 border border-gray-100/60 flex flex-col justify-center relative overflow-hidden">
-                            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-0.5">Ventas</span>
+                        <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center relative overflow-hidden">
+                            <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Ventas</span>
                             
                             <div class="flex items-center gap-2">
                                 @if (adminStore.isLoadingEstadisticas()) {
@@ -162,17 +162,17 @@
                 </div>
 
                 <!-- FILA 2: Gráfico de Evolución -->
-                <div class="bg-white p-2 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
+                <div class="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col">
                     
                     <!-- CABECERA CON EL SELECTOR -->
-                    <div class="flex items-center justify-between pl-2 pt-1 mb-4 pr-1">
+                    <div class="flex items-center justify-between mb-4">
                         <div class="flex items-center gap-2">
                             <app-icon name="chart" classes="size-4 fill-current text-gray-500" />
-                            <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500">Evolución diaria</h2>
+                            <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Evolución diaria</h2>
                         </div>
 
                         <!-- Selector Ganancias / Ventas -->
-                        <div class="flex bg-gray-100/80 p-0.5 rounded-lg border border-gray-200/60">
+                        <div class="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200">
                             <button (click)="metricaEvolucion.set('ventas')"
                                     class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all duration-300"
                                     [class.bg-white]="metricaEvolucion() === 'ventas'"
@@ -239,17 +239,17 @@
                 </div>
 
                 <!-- FILA 3: Ranking de Productos -->
-                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
+                <div class="bg-white p-3 rounded-lg border border-gray-200 flex flex-col">
                     <div class="flex items-center gap-2 mb-3">
                         <app-icon name="leaderboard" classes="size-4 fill-current text-gray-500" />
-                        <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500">Productos más vendidos</h2>
+                        <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Productos más vendidos</h2>
                     </div>
 
                     <div class="flex flex-col gap-1.5">
                         @if (adminStore.isLoadingEstadisticas()) {
                             <!-- SKELETON LOADING -->
                             @for (item of [1, 2, 3, 4, 5]; track item) {
-                                <div class="flex items-center justify-between p-2 bg-gray-50/50 rounded-xl border border-gray-100">
+                                <div class="flex items-center justify-between p-2 bg-gray-50/50 rounded-lg border border-gray-100">
                                     <div class="flex items-center gap-2 min-w-0">
                                         <div class="shrink-0 size-8 rounded-lg bg-gray-200/80 shimmer"></div>
                                         
@@ -266,7 +266,7 @@
                             }
                         } @else {
                             @for (prod of adminStore.topProductos(); track prod.productoId; let i = $index) {
-                                <div class="flex items-center justify-between p-2 bg-gray-50/50 rounded-xl border border-gray-100 md:hover:bg-gray-50 transition-colors animate-in fade-in duration-200">
+                                <div class="flex items-center justify-between p-2 bg-gray-50/50 rounded-lg border border-gray-100 md:hover:bg-gray-50 transition-colors animate-in fade-in duration-200">
                                     <div class="flex items-center gap-2 min-w-0">
                                         
                                         <!-- PUESTO -->
@@ -302,8 +302,8 @@
                                 </div>
 
                             } @empty {
-                                <div class="text-center py-5 border border-dashed border-gray-200 rounded-xl">
-                                    <span class="text-[13px] font-medium text-gray-400">No hay ventas registradas en este mes</span>
+                                <div class="text-center py-5 border border-dashed border-gray-200 rounded-lg">
+                                    <span class="text-[13px] font-light text-gray-500">No hay ventas registradas en este mes</span>
                                 </div>
                             }
                         }
@@ -311,10 +311,10 @@
                 </div>
 
                 <!-- FILA 4: Ranking de Categorías -->
-                <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-col">
+                <div class="bg-white p-3 rounded-lg border border-gray-200 flex flex-col">
                     <div class="flex items-center gap-2 mb-3">
                         <app-icon name="leaderboard" classes="size-4 fill-current text-gray-500" />
-                        <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500">Categorías con más ventas</h2>
+                        <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Categorías con más ventas</h2>
                     </div>
 
                     <div class="flex flex-col gap-1.5">
@@ -368,8 +368,8 @@
                                 </div>
 
                             } @empty {
-                                <div class="text-center py-5 border border-dashed border-gray-200 rounded-xl">
-                                    <span class="text-[13px] font-medium text-gray-400">No hay ventas registradas en este mes</span>
+                                <div class="text-center py-5 border border-dashed border-gray-200 rounded-lg">
+                                    <span class="text-[13px] font-light text-gray-500">No hay ventas registradas en este mes</span>
                                 </div>
                             }
                         }
@@ -391,7 +391,7 @@
             <div class="flex flex-col gap-3 max-w-4xl mx-auto w-full pb-10">
                 
                 <!-- Mock: FILA 1 (KPIs) -->
-                <div class="w-full bg-white border border-gray-200 rounded-2xl shadow-sm flex flex-col p-3 gap-3 shrink-0">
+                <div class="w-full bg-white border border-gray-200 rounded-lg flex flex-col p-3 gap-3 shrink-0">
                     <div class="flex items-center justify-between">
                         <div class="h-4 w-32 bg-gray-200 rounded-md"></div>
                         <div class="h-8 w-28 bg-gray-100 border border-gray-200 rounded-xl"></div>
@@ -409,7 +409,7 @@
                 </div>
 
                 <!-- Mock: FILA 2 (Gráfico) -->
-                <div class="w-full bg-white border border-gray-200 rounded-2xl shadow-sm flex flex-col p-2 shrink-0 h-64">
+                <div class="w-full bg-white border border-gray-200 rounded-lg flex flex-col p-2 shrink-0 h-64">
                     <div class="flex items-center justify-between px-2 pt-1 mb-4">
                         <div class="h-4 w-32 bg-gray-200 rounded-md"></div>
                         <div class="h-6 w-36 bg-gray-100 border border-gray-200 rounded-lg"></div>
@@ -424,7 +424,7 @@
                 </div>
 
                 <!-- Mock: FILA 3 (Ranking 1) -->
-                <div class="w-full bg-white border border-gray-200 rounded-2xl shadow-sm flex flex-col p-4 shrink-0">
+                <div class="w-full bg-white border border-gray-200 rounded-lg flex flex-col p-4 shrink-0">
                     <div class="h-4 w-40 bg-gray-200 rounded-md mb-4"></div>
                     
                     <div class="flex flex-col gap-1.5">
@@ -444,7 +444,7 @@
                 </div>
 
                 <!-- Mock: FILA 4 (Ranking 2) -->
-                <div class="w-full bg-white border border-gray-200 rounded-2xl shadow-sm flex flex-col p-4 shrink-0">
+                <div class="w-full bg-white border border-gray-200 rounded-lg flex flex-col p-4 shrink-0">
                     <div class="h-4 w-40 bg-gray-200 rounded-md mb-4"></div>
                     
                     <div class="flex flex-col gap-1.5">

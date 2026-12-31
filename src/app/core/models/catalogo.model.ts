@@ -53,6 +53,8 @@ export interface Catalogo {
   color_personalizado: string | null;
   wpp_numero: string | null;
   instagram_usuario: string | null;
+
+  datos_transferencia: DatosTransferencia | null;
   
   direccion: string | null;
   ciudad: string | null;
@@ -63,8 +65,14 @@ export interface Catalogo {
   envio_a_coordinar: boolean;
   costo_envio: number | null;
   envio_gratis_desde: number | null;
+
+  ofrece_correo_arg: boolean;
+  cp_origen: string | null;
+  ca_customer_id: string | null;
+  plantilla_dimension_default_id: number | null;
   
   descuento_en_efectivo: number;
+  permite_precio_contado_individual: boolean;
 
   horarios: HorarioDia[];
 
@@ -74,4 +82,11 @@ export interface Catalogo {
   banners: BannerPublicoDTO[];
 
   plan_vendedor: TipoPlanEnum | null;
+}
+
+export interface DatosTransferencia {
+  alias: string | null;
+  cbu: string | null;
+  titular: string | null;
+  banco: string | null;
 }

@@ -1,0 +1,127 @@
+<div class="min-h-screen bg-white text-black">
+    <!-- HEADER SKELETON -->
+    <header class="bg-gray-100 border-b border-gray-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between animate-pulse">
+            <div class="flex items-center gap-4">
+                <div class="size-12 rounded-full bg-gray-200"></div>
+                <div class="h-5 w-36 bg-gray-300"></div>
+            </div>
+            <div class="h-3.5 w-14 bg-gray-200"></div>
+        </div>
+    </header>
+
+    <!-- MAIN SKELETON -->
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        <div class="flex flex-col gap-6 animate-pulse">
+
+            <!-- BANNER SUPERIOR -->
+            <section class="p-5 border border-gray-200 bg-gray-50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex flex-col gap-2">
+                    <div class="h-2.5 w-24 bg-gray-200"></div>
+                    <div class="h-4 w-48 bg-gray-300"></div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="h-6 w-28 bg-gray-200 border border-gray-300"></div>
+                    <div class="h-6 w-24 bg-gray-200 border border-gray-300"></div>
+                </div>
+            </section>
+
+            <!-- GRILLA PRINCIPAL -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- COLUMNA IZQUIERDA (7 COLS) -->
+                <div class="lg:col-span-7 flex flex-col gap-6">
+
+                    <!-- FILA 1: DATOS DEL CLIENTE Y PAGO -->
+                    <section class="p-5 border border-gray-200 bg-white flex flex-col gap-4">
+                        <div class="h-3.5 w-36 bg-gray-300"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="flex flex-col gap-1.5">
+                                <div class="h-2.5 w-16 bg-gray-200"></div>
+                                <div class="h-3.5 w-40 bg-gray-300"></div>
+                            </div>
+                            <div class="flex flex-col gap-1.5">
+                                <div class="h-2.5 w-14 bg-gray-200"></div>
+                                <div class="h-3.5 w-48 bg-gray-300"></div>
+                            </div>
+                            <div class="flex flex-col gap-1.5">
+                                <div class="h-2.5 w-24 bg-gray-200"></div>
+                                <div class="h-3.5 w-32 bg-gray-300"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- FILA 2: DATOS DE ENVÍO -->
+                    <section class="p-5 border border-gray-200 bg-white flex flex-col gap-3">
+                        <div class="h-3.5 w-32 bg-gray-300"></div>
+
+                        <div class="flex flex-col gap-3 mt-1">
+                            <div class="flex items-center justify-between">
+                                <div class="h-3 w-24 bg-gray-200"></div>
+                                <div class="h-3 w-44 bg-gray-300"></div>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="h-3 w-20 bg-gray-200"></div>
+                                <div class="h-3 w-52 bg-gray-300"></div>
+                            </div>
+
+                            <!-- BLOQUE TRACKING -->
+                            <div class="mt-1 p-3 border border-gray-200 bg-gray-50 flex items-center justify-between">
+                                <div class="flex flex-col gap-1.5">
+                                    <div class="h-2.5 w-32 bg-gray-200"></div>
+                                    <div class="h-3 w-48 bg-gray-300"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                </div>
+
+                <!-- COLUMNA DERECHA (5 COLS): RESUMEN DE LA ORDEN -->
+                <aside class="lg:col-span-5 flex flex-col gap-4">
+                    <section class="p-5 border border-gray-200 bg-white flex flex-col gap-4">
+                        <div class="border-b border-gray-200 pb-2.5">
+                            <div class="h-3.5 w-40 bg-gray-300"></div>
+                        </div>
+
+                        <!-- ÍTEMS SIMULADOS -->
+                        <div class="flex flex-col divide-y divide-gray-100">
+                            @for (i of [1, 2]; track i) {
+                                <div class="py-2.5 flex items-center justify-between gap-3">
+                                    <div class="flex flex-col gap-1.5">
+                                        <div class="h-3.5 w-44 bg-gray-300"></div>
+                                        <div class="h-2.5 w-24 bg-gray-200"></div>
+                                    </div>
+                                    <div class="h-3.5 w-16 bg-gray-300 shrink-0"></div>
+                                </div>
+                            }
+                        </div>
+
+                        <!-- TOTALES -->
+                        <div class="border-t border-gray-200 pt-3 flex flex-col gap-2.5">
+                            <div class="flex justify-between">
+                                <div class="h-3 w-28 bg-gray-200"></div>
+                                <div class="h-3 w-16 bg-gray-200"></div>
+                            </div>
+                            <div class="flex justify-between">
+                                <div class="h-3 w-14 bg-gray-200"></div>
+                                <div class="h-3 w-16 bg-gray-200"></div>
+                            </div>
+
+                            <div class="border-t border-gray-200 pt-3 mt-1 flex items-center justify-between">
+                                <div class="h-3.5 w-14 bg-gray-300"></div>
+                                <div class="h-5 w-24 bg-gray-300"></div>
+                            </div>
+                        </div>
+
+                        <!-- BOTÓN WHATSAPP -->
+                        <div class="mt-1 w-full h-11 bg-gray-200"></div>
+                    </section>
+                </aside>
+
+            </div>
+        </div>
+    </main>
+</div>

@@ -1,52 +1,53 @@
-<div class="flex flex-col h-full w-full animate-in fade-in duration-500">
+<div class="flex flex-col h-full w-full animate-in fade-in duration-300">
     <main class="flex-1 bg-gray-50 p-3 overflow-y-auto"
         (click)="cerrarMenuGlobal()">
         
         <div class="max-w-4xl mx-auto w-full flex flex-col h-full min-h-[75vh]">
             <div class="flex flex-col gap-3">
                 @for (vendedor of vendedores(); track vendedor.id) {
-                    <div class="relative bg-white border border-gray-100 p-4 rounded-2xl shadow-sm hover:shadow-md transition-shadow flex flex-col gap-3">
+                    <div class="relative bg-white border border-gray-200 p-2.5 rounded-lg transition-all flex flex-col gap-2.5">
                         
-                        <div class="absolute top-3 right-3 z-10">
+                        <!-- MENÚ DE OPCIONES -->
+                        <div class="absolute top-2 right-2 z-10">
                             <button (click)="toggleMenu(vendedor.id, $event)" 
-                                    class="p-1.5 text-gray-400 hover:text-brand-accent hover:bg-brand-bg rounded-lg transition-colors"
+                                    class="p-1.5 text-gray-400 md:hover:text-brand-accent md:hover:bg-gray-100 rounded-md transition-colors outline-none"
                                     aria-label="Opciones del vendedor">
-                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-6">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-5">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
                                 </svg>
                             </button>
 
                             @if (menuAbiertoId() === vendedor.id) {
-                                <div class="absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden z-20 animate-in fade-in zoom-in-95 duration-200"
+                                <div class="absolute right-0 mt-1 w-44 bg-white rounded-lg shadow-lg border border-gray-200 p-1 z-20 animate-in fade-in zoom-in-95 duration-100"
                                     (click)="$event.stopPropagation()"> 
                                     
                                     <button (click)="suspenderReactivar(vendedor)" 
-                                            class="w-full px-4 py-3 text-left text-sm font-medium transition-colors flex items-center gap-2"
+                                            class="w-full px-2.5 py-2 text-left text-xs font-medium rounded-md transition-colors flex items-center gap-2"
                                             [class.text-red-600]="vendedor.activo"
-                                            [class.hover:bg-red-50]="vendedor.activo"
-                                            [class.text-green-600]="!vendedor.activo"
-                                            [class.hover:bg-green-50]="!vendedor.activo">
+                                            [class.md:hover:bg-red-50]="vendedor.activo"
+                                            [class.text-emerald-600]="!vendedor.activo"
+                                            [class.md:hover:bg-emerald-50]="!vendedor.activo">
                                         
                                         @if (vendedor.activo) {
-                                            <app-icon name="block" classes="size-5 fill-current"/>
+                                            <app-icon name="block" classes="size-4 fill-current shrink-0"/>
                                             Suspender cuenta
                                         } @else {
-                                            <app-icon name="circle-check" classes="size-5 fill-current"/>
+                                            <app-icon name="circle-check" classes="size-4 fill-current shrink-0"/>
                                             Reactivar cuenta
                                         }
                                     </button>
                                     
-                                    <div class="h-px bg-gray-100 w-full"></div>
+                                    <div class="h-px bg-gray-100 my-1 w-full"></div>
 
                                     <button (click)="administrarSuscripcion(vendedor)" 
-                                            class="w-full px-4 py-3 text-left text-sm font-medium text-gray-700 hover:text-brand-accent hover:bg-brand-bg transition-colors flex items-center gap-2">
-                                        <app-icon name="star" classes="size-5 fill-current"/>
+                                            class="w-full px-2.5 py-2 text-left text-xs font-medium text-gray-700 rounded-md md:hover:text-brand-accent md:hover:bg-gray-50 transition-colors flex items-center gap-2">
+                                        <app-icon name="star" classes="size-4 fill-current shrink-0"/>
                                         Admin. suscripción
                                     </button>
 
                                     <button (click)="abrirHistorial(vendedor.id)" 
-                                            class="w-full px-4 py-3 text-left text-sm font-medium text-gray-700 hover:text-brand-accent hover:bg-brand-bg transition-colors flex items-center gap-2">
-                                        <app-icon name="history" classes="size-5 fill-current"/>
+                                            class="w-full px-2.5 py-2 text-left text-xs font-medium text-gray-700 rounded-md md:hover:text-brand-accent md:hover:bg-gray-50 transition-colors flex items-center gap-2">
+                                        <app-icon name="history" classes="size-4 fill-current shrink-0"/>
                                         Historial
                                     </button>
 
@@ -54,21 +55,22 @@
                             }
                         </div>
                         
-                        <div class="flex flex-col sm:flex-row gap-4 justify-between sm:items-center pr-8 sm:pr-10">
+                        <!-- CABECERA: DATOS DEL VENDEDOR Y PLAN -->
+                        <div class="flex flex-col sm:flex-row gap-3 justify-between sm:items-center pr-8 sm:pr-10">
                             
-                            <div class="flex items-center gap-3">
-                                <div class="shrink-0 size-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-brand-accent font-black text-lg">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="shrink-0 size-10 rounded-lg bg-brand-accent/10 flex items-center justify-center text-brand-accent font-black text-sm">
                                     {{ vendedor.nombre_apellido.charAt(0) | uppercase }}
                                 </div>
                                 
-                                <div class="flex flex-col">
-                                    <span class="font-bold text-brand-text text-base leading-tight">{{ vendedor.nombre_apellido }}</span>
-                                    <span class="text-xs font-medium text-gray-500 mt-0.5">{{ vendedor.correo }}</span>
+                                <div class="flex flex-col min-w-0">
+                                    <span class="font-bold text-brand-text text-sm leading-tight truncate">{{ vendedor.nombre_apellido }}</span>
+                                    <span class="text-xs font-medium text-gray-500 truncate mt-0.5">{{ vendedor.correo }}</span>
                                     
                                     @if (!vendedor.activo) {
-                                        <span class="text-[10px] text-red-500 font-bold uppercase tracking-wide mt-1 flex items-center gap-1">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3">
-                                            <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" />
+                                        <span class="text-[10px] text-red-500 font-bold uppercase tracking-wider mt-1 flex items-center gap-1">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-3 shrink-0">
+                                                <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM8.28 7.22a.75.75 0 0 0-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 1 0 1.06 1.06L10 11.06l1.72 1.72a.75.75 0 1 0 1.06-1.06L11.06 10l1.72-1.72a.75.75 0 0 0-1.06-1.06L10 8.94 8.28 7.22Z" clip-rule="evenodd" />
                                             </svg>
                                             Cuenta Suspendida
                                         </span>
@@ -76,41 +78,45 @@
                                 </div>
                             </div>
 
-                            <div class="flex flex-col sm:items-end gap-1.5 border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100 w-full sm:w-auto">
+                            <div class="flex flex-col sm:items-end gap-1.5 border-t sm:border-t-0 pt-2.5 sm:pt-0 border-gray-100 w-full sm:w-auto shrink-0">
                                 
-                                <div class="flex items-center justify-between sm:justify-end gap-2 w-full">
-                                    <span class="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider"
-                                        [class.bg-blue-100]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'prueba'"
-                                        [class.text-blue-700]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'prueba'"
-                                        [class.bg-gray-200]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'base'"
-                                        [class.text-gray-700]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'base'"
-                                        [class.bg-purple-100]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'premium'"
-                                        [class.text-purple-700]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'premium'"
-                                        [class.bg-gray-100]="!vendedor.suscripcion"
-                                        [class.text-gray-500]="!vendedor.suscripcion">
+                                <div class="flex items-center justify-between sm:justify-end gap-1.5 w-full">
+                                    <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wider"
+                                        [class.bg-blue-50]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'prueba'"
+                                        [class.text-blue-600]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'prueba'"
+                                        [class.border-blue-200/60]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'prueba'"
+                                        [class.bg-gray-100]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'base' || !vendedor.suscripcion"
+                                        [class.text-gray-600]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'base'"
+                                        [class.text-gray-500]="!vendedor.suscripcion"
+                                        [class.border-gray-200]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'base' || !vendedor.suscripcion"
+                                        [class.bg-brand-accent/10]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'premium'"
+                                        [class.text-brand-accent]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'premium'"
+                                        [class.border-brand-accent/20]="vendedor.suscripcion?.tipo_plan?.toLowerCase() === 'premium'">
                                         {{ vendedor.suscripcion?.tipo_plan || 'Sin Plan' }}
                                     </span>
 
                                     @if (vendedor.suscripcion?.estado === 'CANCELADA') {
-                                        <span class="text-[10px] bg-red-100 text-red-700 font-bold px-2 py-1 rounded-md uppercase">
+                                        <span class="text-[10px] bg-red-50 text-red-600 border border-red-200/60 font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">
                                             Cancelada
                                         </span>
                                     } @else if (vendedor.suscripcion?.estado === 'PENDIENTE_PAGO') {
-                                        <span class="text-[10px] bg-yellow-100 text-yellow-700 font-bold px-2 py-1 rounded-md uppercase">
+                                        <span class="text-[10px] bg-amber-50 text-amber-600 border border-amber-200/60 font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">
                                             Pendiente
                                         </span>
                                     } @else if (vendedor.suscripcion?.estado === 'ACTIVA') {
-                                        <span class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-1 rounded-md uppercase">
+                                        <span class="text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-200/60 font-bold px-2 py-0.5 rounded-md uppercase tracking-wider">
                                             Activa
                                         </span>
                                     }
                                 </div>
 
-                                <span class="text-xs font-semibold mt-1 flex justify-between sm:justify-end w-full"
+                                <span class="text-[11px] font-medium flex justify-between sm:justify-end w-full"
                                     [class.text-red-500]="vendedor.suscripcion?.estado === 'CANCELADA'"
                                     [class.text-gray-500]="vendedor.suscripcion?.estado !== 'CANCELADA'">
                                     <span>Vencimiento:</span>
-                                    <span class="ml-1">
+                                    <span class="ml-1 font-bold"
+                                        [class.text-red-600]="vendedor.suscripcion?.estado === 'CANCELADA'"
+                                        [class.text-gray-700]="vendedor.suscripcion?.estado !== 'CANCELADA'">
                                         @if (vendedor.suscripcion?.fecha_fin; as fechaFin) {
                                             {{ fechaFin | date:'dd/MM/yyyy':'UTC' }}
                                         } @else {
@@ -121,17 +127,18 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-3 mt-1 border-t border-gray-100 text-[11px] text-gray-400">
+                        <!-- METADATOS DE ACTIVIDAD -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 p-2 bg-gray-50/80 border border-gray-100 rounded-lg text-[10px]">
                             <!-- 1. Registrado -->
-                            <div class="flex items-center gap-1.5">
-                                <span class="font-medium">Registrado:</span> 
-                                <span class="text-gray-600">{{ vendedor.creado_el | date:'dd/MM/yyyy HH:mm':'-0300' }} hs</span>
+                            <div class="flex items-center justify-between sm:justify-start gap-1.5">
+                                <span class="font-medium text-gray-500 uppercase tracking-wider">Registrado:</span> 
+                                <span class="font-bold text-gray-700">{{ vendedor.creado_el | date:'dd/MM/yyyy HH:mm':'-0300' }} hs</span>
                             </div>
                             
                             <!-- 2. Último login -->
-                            <div class="flex items-center gap-1.5 sm:justify-center">
-                                <span class="font-medium">Últ. login:</span>
-                                <span class="text-gray-600">
+                            <div class="flex items-center justify-between sm:justify-center gap-1.5">
+                                <span class="font-medium text-gray-500 uppercase tracking-wider">Últ. login:</span>
+                                <span class="font-bold text-gray-700">
                                     @if (vendedor.ultimo_login) {
                                         {{ vendedor.ultimo_login | date:'dd/MM/yyyy HH:mm':'-0300' }} hs
                                     } @else {
@@ -141,9 +148,9 @@
                             </div>
 
                             <!-- 3. Última actividad -->
-                            <div class="flex items-center gap-1.5 sm:justify-end">
-                                <span class="font-medium">Últ. act:</span>
-                                <span class="text-gray-600">
+                            <div class="flex items-center justify-between sm:justify-end gap-1.5">
+                                <span class="font-medium text-gray-500 uppercase tracking-wider">Últ. act:</span>
+                                <span class="font-bold text-gray-700">
                                     @if (vendedor.ultima_actividad) {
                                         {{ vendedor.ultima_actividad | date:'dd/MM/yyyy HH:mm':'-0300' }} hs
                                     } @else {

@@ -1,6 +1,6 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, HostListener, inject, PLATFORM_ID, signal, viewChild } from '@angular/core';
 import { Icon } from "@shared/components/icon";
-import { CommonModule } from '@angular/common';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Producto } from 'src/app/core/models/producto.model';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { ProductoManagerService } from 'src/app/core/services/producto-manager.service';
@@ -12,6 +12,8 @@ import { CategoryFormService } from 'src/app/shared/services/category-form.servi
 import { APP_CONFIG } from 'src/app/shared/constants/app.constants';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from 'src/app/core/services-backend/auth.ServiceBackend';
+import { ContextMenuService } from 'src/app/shared/services/context-menu.service';
+import { PlantillasDimensionesService } from 'src/app/shared/services/plantillas-dimensiones.service';
 
 @Component({
   selector: 'app-mis-productos',
@@ -25,7 +27,8 @@ export class MisProductos {
   private categoryFormService = inject(CategoryFormService);
   private route = inject(ActivatedRoute);
   public authService = inject(AuthService);
-  //private contextMenu = inject(ContextMenuService);
+  private contextMenu = inject(ContextMenuService);
+  private plantillasDimensionesService = inject(PlantillasDimensionesService);
   
   public productManager = inject(ProductoManagerService); 
   public productPreviewService = inject(ProductPreviewService);
@@ -33,6 +36,9 @@ export class MisProductos {
   public imageLoaded = signal(false);
 
   readonly umbralStock = APP_CONFIG.AVISO_BAJO_STOCK;
+
+  private platformId = inject(PLATFORM_ID);
+  scrollSentinel = viewChild<ElementRef<HTMLElement>>('scrollSentinel');
 
   productos = this.adminStore.productos; 
   categorias = this.adminStore.categorias;
@@ -234,6 +240,31 @@ export class MisProductos {
     return prods.filter(p => p.presentaciones?.some(pres => pres.activo && pres.stock !== null && pres.stock <= this.umbralStock)).length;
   });
 
+  constructor() {
+    effect((onCleanup) => {
+      const sentinelEl = this.scrollSentinel()?.nativeElement;
+      if (!sentinelEl || !isPlatformBrowser(this.platformId)) return;
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries[0]?.isIntersecting) return;
+          if (this.isCategoriaDropdownOpen() || this.isFiltrosOpen()) return;
+          if (this.productPreviewService.isOpen() || this.productFormService.isOpen()) return;
+
+          this.cargarMas();
+        },
+        {
+          root: null,
+          rootMargin: '200px 0px',
+          threshold: 0
+        }
+      );
+
+      observer.observe(sentinelEl);
+      onCleanup(() => observer.disconnect());
+    });
+  }
+
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
       const filtroUrl = params['filtro'];
@@ -266,17 +297,15 @@ export class MisProductos {
       this.isBuscando.set(false);
     });
 
-    window.addEventListener('scroll', this.handleInfiniteScroll, true);
-
-    /*
-    this.contextMenu.setOpciones([
-      {
-        label: 'Descargar Catálogo',
-        icon: 'pdf-export',
-        action: () => this.exportarPDF()
-      }
-    ]);
-    */
+    if (this.adminStore.catalogo()?.ofrece_correo_arg){
+      this.contextMenu.setOpciones([
+        {
+          label: 'Pesos y medidas',
+          icon: 'box-edit',
+          action: () => this.plantillasDimensionesService.openManager()
+        }
+      ]);
+    }
   }
 
   ngOnDestroy() {
@@ -284,9 +313,7 @@ export class MisProductos {
       this.searchSubscription.unsubscribe();
     }
 
-    window.removeEventListener('scroll', this.handleInfiniteScroll, true);
-
-    //this.contextMenu.limpiar();
+    this.contextMenu.limpiar();
   }
 
   manejarClickProducto(producto: any) {
@@ -472,21 +499,10 @@ export class MisProductos {
     this.isMenuUpward.set(false); 
   }
 
-  handleInfiniteScroll = (event: Event) => {
-    if (this.isCategoriaDropdownOpen() || this.isFiltrosOpen()) return;
-
-    const target = event.target as HTMLElement | Document;
-    const element = target instanceof Document ? target.documentElement : target as HTMLElement;
-    
+  cerrarMenuAlScrollear() {
     if (this.activeMenuId() !== null) {
       this.activeMenuId.set(null);
       this.isMenuUpward.set(false);
-    }
-
-    if (element && element.scrollHeight) {
-      if (element.scrollHeight - element.scrollTop <= element.clientHeight + 100) {
-        this.cargarMas();
-      }
     }
   }
 

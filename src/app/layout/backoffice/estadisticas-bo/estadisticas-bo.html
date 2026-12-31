@@ -1,0 +1,274 @@
+<div class="flex flex-col h-full w-full relative overflow-hidden">
+    <main class="flex-1 bg-gray-50 p-3 overflow-y-auto">
+        <div class="w-full max-w-4xl mx-auto flex flex-col gap-3">
+
+            <!-- ========================================== -->
+            <!-- BLOQUE 1: HISTÓRICO TOTAL DEL SISTEMA      -->
+            <!-- ========================================== -->
+            <div class="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <app-icon name="leaderboard" classes="size-4 fill-current text-gray-500" />
+                        <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Histórico Total</h2>
+                    </div>
+
+                    <button type="button"
+                            (click)="toggleMontos()"
+                            class="text-gray-400 md:hover:text-brand-accent active:scale-95 transition-all outline-none p-1"
+                            [title]="mostrarMontos() ? 'Ocultar montos' : 'Mostrar montos'">
+                        <app-icon [name]="mostrarMontos() ? 'eye' : 'eye-off'" classes="size-4.5 fill-current pointer-events-none" />
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+
+                    <!-- Monto Bruto Procesado -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Monto Bruto</span>
+                        @if (statsManager.isLoadingHistorico()) {
+                            <div class="h-6.75 w-28 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-gray-800">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        ${{ (statsManager.historico()?.montoBrutoTotal ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>$ ****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    <!-- Pedidos Totales -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Pedidos Totales</span>
+                        @if (statsManager.isLoadingHistorico()) {
+                            <div class="h-6.75 w-16 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-gray-800">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        {{ (statsManager.historico()?.pedidosTotales ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    <!-- Ticket Promedio -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Ticket Promedio</span>
+                        @if (statsManager.isLoadingHistorico()) {
+                            <div class="h-6.75 w-24 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-gray-800">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        ${{ (statsManager.historico()?.ticketPromedio ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>$ ****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    <!-- Ingresos por Suscripciones -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Profit Suscripciones</span>
+                        @if (statsManager.isLoadingHistorico()) {
+                            <div class="h-6.75 w-24 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-emerald-600">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        ${{ (statsManager.historico()?.ingresosSuscripciones ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>$ ****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- BLOQUE 2: RESUMEN MENSUAL CON FILTRO       -->
+            <!-- ========================================== -->
+            <div class="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <app-icon name="resumen-mes" classes="size-4 fill-current text-gray-500" />
+                        <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Resumen del Mes</h2>
+                    </div>
+
+                    <!-- Selector de Mes -->
+                    <div class="relative shrink-0 z-50">
+                        <button type="button"
+                                (click)="isDropdownMesOpen.set(!isDropdownMesOpen())"
+                                class="flex items-center justify-between gap-3 px-3 py-1.5 bg-gray-50 border border-gray-200 md:hover:bg-gray-100 rounded-lg text-xs font-bold text-brand-text outline-none transition-all">
+                            <span>{{ obtenerMesSeleccionadoLabel() }}</span>
+                            <span class="flex items-center justify-center shrink-0 transition-transform duration-300 ease-in-out"
+                                  [class.rotate-180]="isDropdownMesOpen()">
+                                <app-icon name="chevron-down" classes="size-3.5 text-gray-500 fill-current" />
+                            </span>
+                        </button>
+
+                        @if (isDropdownMesOpen()) {
+                            <div class="absolute top-full right-0 w-max min-w-36 max-h-64 overflow-y-auto mt-1 z-50 bg-white border border-gray-100 rounded-lg shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100">
+                                @for (opcion of opcionesMeses; track opcion.valor + '-' + opcion.anio) {
+                                    <button type="button"
+                                            (click)="cambiarMes(opcion)"
+                                            class="w-full flex items-center justify-between gap-3 px-2.5 py-2 text-xs transition-colors rounded-lg"
+                                            [class.bg-brand-accent/10]="statsManager.mesSeleccionado() === opcion.valor && statsManager.anioSeleccionado() === opcion.anio"
+                                            [class.text-brand-accent]="statsManager.mesSeleccionado() === opcion.valor && statsManager.anioSeleccionado() === opcion.anio"
+                                            [class.font-bold]="statsManager.mesSeleccionado() === opcion.valor && statsManager.anioSeleccionado() === opcion.anio"
+                                            [class.text-gray-600]="statsManager.mesSeleccionado() !== opcion.valor || statsManager.anioSeleccionado() !== opcion.anio"
+                                            [class.font-medium]="statsManager.mesSeleccionado() !== opcion.valor || statsManager.anioSeleccionado() !== opcion.anio"
+                                            [class.md:hover:bg-gray-50]="statsManager.mesSeleccionado() !== opcion.valor || statsManager.anioSeleccionado() !== opcion.anio">
+                                        <span class="whitespace-nowrap">{{ opcion.label }}</span>
+                                        @if (statsManager.mesSeleccionado() === opcion.valor && statsManager.anioSeleccionado() === opcion.anio) {
+                                            <app-icon name="check" classes="size-3.5 fill-current shrink-0" />
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+
+                    <!-- Monto Bruto del Mes -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Monto Bruto Procesado</span>
+                        @if (statsManager.isLoadingMensual()) {
+                            <div class="h-6.75 w-28 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-gray-800">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        ${{ (statsManager.mensual()?.montoBruto ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>$ ****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    <!-- Pedidos Totales del Mes -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Pedidos Totales</span>
+                        @if (statsManager.isLoadingMensual()) {
+                            <div class="h-6.75 w-16 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-gray-800">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        {{ (statsManager.mensual()?.pedidosTotales ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                    <!-- Ticket Promedio del Mes -->
+                    <div class="bg-gray-50/80 rounded-lg p-2.5 border border-gray-100 flex flex-col justify-center">
+                        <span class="text-[10px] font-medium text-gray-500 uppercase tracking-widest mb-0.5">Ticket Promedio</span>
+                        @if (statsManager.isLoadingMensual()) {
+                            <div class="h-6.75 w-24 bg-gray-100 rounded-lg shimmer"></div>
+                        } @else {
+                            <span class="text-[18px] font-bold text-gray-800">
+                                @if (mostrarMontos()) {
+                                    <span class="inline-block animate-in fade-in duration-200">
+                                        ${{ (statsManager.mensual()?.ticketPromedio ?? 0) | number:'1.0-0' }}
+                                    </span>
+                                } @else {
+                                    <span>$ ****</span>
+                                }
+                            </span>
+                        }
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- BLOQUE 3: GRÁFICO DE BARRAS DIARIO         -->
+            <!-- ========================================== -->
+            <div class="bg-white p-2.5 rounded-lg border border-gray-200 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <app-icon name="chart" classes="size-4 fill-current text-gray-500" />
+                        <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700">Evolución diaria</h2>
+                    </div>
+
+                    <!-- Selector Pedidos (default) / Monto Bruto -->
+                    <div class="flex bg-gray-100 p-0.5 rounded-lg border border-gray-200">
+                        <button type="button"
+                                (click)="metricaEvolucion.set('pedidos')"
+                                class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all duration-300"
+                                [class.bg-white]="metricaEvolucion() === 'pedidos'"
+                                [class.shadow-sm]="metricaEvolucion() === 'pedidos'"
+                                [class.text-brand-text]="metricaEvolucion() === 'pedidos'"
+                                [class.text-gray-400]="metricaEvolucion() !== 'pedidos'">
+                            Pedidos
+                        </button>
+                        <button type="button"
+                                (click)="metricaEvolucion.set('montoBruto')"
+                                class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all duration-300"
+                                [class.bg-white]="metricaEvolucion() === 'montoBruto'"
+                                [class.shadow-sm]="metricaEvolucion() === 'montoBruto'"
+                                [class.text-brand-text]="metricaEvolucion() === 'montoBruto'"
+                                [class.text-gray-400]="metricaEvolucion() !== 'montoBruto'">
+                            Monto Bruto
+                        </button>
+                    </div>
+                </div>
+
+                <div class="w-full h-56 -ml-2 transition-all duration-500"
+                     [class.opacity-50]="statsManager.isLoadingMensual()"
+                     [class.grayscale]="statsManager.isLoadingMensual()"
+                     [class.pointer-events-none]="statsManager.isLoadingMensual()">
+
+                    <ngx-charts-bar-vertical
+                        [results]="datosGrafico()"
+                        [xAxis]="true"
+                        [yAxis]="true"
+                        [showGridLines]="true"
+                        [yAxisTickFormatting]="formatearEjeY"
+                        [xAxisTicks]="fechasEjeX()"
+                        [yAxisTicks]="ticksEjeY()"
+                        [scheme]="colorScheme"
+                        [roundEdges]="true"
+                        [barPadding]="4">
+
+                        <ng-template #tooltipTemplate let-model="model">
+                            <div class="bg-gray-900 text-white p-3 rounded-xl shadow-xl flex flex-col gap-1 min-w-36">
+                                <span class="text-[10px] text-gray-400 font-bold uppercase tracking-widest border-b border-gray-700 pb-1.5 mb-0.5">
+                                    Día {{ model.name }}
+                                </span>
+                                <span class="text-xs font-medium text-gray-300 flex justify-between items-center gap-4">
+                                    Pedidos: <b class="text-white">{{ model.extra?.cantidadPedidos }}</b>
+                                </span>
+                                <span class="text-sm font-semibold flex justify-between items-center gap-4">
+                                    Monto Bruto: <b class="text-emerald-400">${{ model.extra?.montoBruto | number:'1.0-0' }}</b>
+                                </span>
+                            </div>
+                        </ng-template>
+
+                    </ngx-charts-bar-vertical>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>

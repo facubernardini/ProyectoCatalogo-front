@@ -7,10 +7,11 @@ import { ToastService } from 'src/app/core/services/toast.service';
 import { Catalogo, DiaSemana, HorarioDia, TemaCatalogo } from 'src/app/core/models/catalogo.model';
 import { FormsModule } from '@angular/forms';
 import { ConfigSection } from "./config-section/config-section";
-import { SafeHtmlPipe } from 'src/app/core/pipes/safe-html.pipe';
-import { catchError, debounceTime, Observable, of, Subject, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, finalize, Observable, of, Subject, switchMap, tap } from 'rxjs';
 import { BRAND_DATA } from 'src/app/core/data/brand.data';
 import { AuthService } from 'src/app/core/services-backend/auth.ServiceBackend';
+import { CorreoArgentinoServiceBackend } from 'src/app/core/services-backend/correo-argentino.ServiceBackend';
+import { SafeHtmlPipe } from '../../../core/pipes/safe-html.pipe';
 
 @Component({
   selector: 'app-mi-tienda',
@@ -23,6 +24,7 @@ export class MiTienda implements OnInit, OnDestroy {
   public authService = inject(AuthService);
   private catalogoService = inject(CatalogoService);
   private toastService = inject(ToastService);
+  private correoArgentinoServiceBackend = inject(CorreoArgentinoServiceBackend);
 
   private cdr = inject(ChangeDetectorRef);
 
@@ -39,6 +41,11 @@ export class MiTienda implements OnInit, OnDestroy {
 
   logoPreview: string | null = null;
   imagenLogoPendiente: File | null = null;
+
+  cambiandoCuentaCa = signal(false);
+  cargandoCa = signal(false);
+  caEmail = signal('');
+  caPassword = signal('');
 
   MAX_SIZE_MB = 10;
 
@@ -81,6 +88,10 @@ export class MiTienda implements OnInit, OnDestroy {
     }
 
     copiaSegura.medios_pago = storeData.medios_pago ? storeData.medios_pago.map(m => ({ ...m })) : [];
+
+    copiaSegura.datos_transferencia = storeData.datos_transferencia
+      ? { ...storeData.datos_transferencia }
+      : { alias: null, cbu: null, titular: null, banco: null };
 
     this.catalogo.set(copiaSegura);
 
@@ -371,6 +382,70 @@ export class MiTienda implements OnInit, OnDestroy {
     }
   }
 
+  onCpOrigenChange(valor: string) {
+    const soloNumeros = (valor ?? '').replace(/\D/g, '').slice(0, 4);
+
+    this.catalogo.update(cat =>
+      cat ? { ...cat, cp_origen: soloNumeros } : cat
+    );
+  }
+
+  vincularCuentaCorreoArgentino() {
+    const email = this.caEmail().trim();
+    const password = this.caPassword();
+
+    if (!email || !password || this.cargandoCa()) return;
+
+    this.cargandoCa.set(true);
+
+    this.correoArgentinoServiceBackend.validarUsuario(email, password).pipe(
+      finalize(() => this.cargandoCa.set(false))
+    ).subscribe({
+      next: (response) => {
+        if (!response?.customerId) {
+          this.toastService.show('No se pudo obtener tu cuenta de MiCorreo.', 'error');
+          return;
+        }
+
+        this.catalogo.update(cat =>
+          cat ? { ...cat, ca_customer_id: response.customerId } : cat
+        );
+
+        this.caEmail.set('');
+        this.caPassword.set('');
+        this.cambiandoCuentaCa.set(false);
+
+        this.toastService.show('Cuenta vinculada. Recordá guardar los cambios.', 'success');
+      },
+      error: (err) => {
+        console.error('Error al validar usuario de MiCorreo:', err);
+        const mensaje = err.error?.error || err.error?.message || 'Credenciales incorrectas o cuenta inexistente.';
+        this.toastService.show(mensaje, 'error');
+      }
+    });
+  }
+
+  cancelarCambioCuentaCa() {
+    this.caEmail.set('');
+    this.caPassword.set('');
+    this.cambiandoCuentaCa.set(false);
+  }
+
+  onCbuChange(valor: string) {
+    const soloNumeros = (valor ?? '').replace(/\D/g, '').slice(0, 22);
+
+    this.catalogo.update(cat => {
+      if (!cat || !cat.datos_transferencia) return cat;
+      return {
+        ...cat,
+        datos_transferencia: {
+          ...cat.datos_transferencia,
+          cbu: soloNumeros,
+        },
+      };
+    });
+  }
+
   async guardarCambios(section: ConfigSection) {
     const dataActual = this.catalogo();
 
@@ -426,6 +501,25 @@ export class MiTienda implements OnInit, OnDestroy {
       );
       return;
     }
+
+    const cbuLimpio = dataActual.datos_transferencia?.cbu?.replace(/\D/g, '').trim() || '';
+    if (cbuLimpio.length > 0 && cbuLimpio.length !== 22) {
+      this.toastService.show('El CBU / CVU debe tener exactamente 22 dígitos.', 'error');
+      return;
+    }
+
+    const aliasLimpio = dataActual.datos_transferencia?.alias?.trim() || '';
+    if (aliasLimpio.length > 0) {
+      const regexAliasValido = /^(?![.-])(?!.*[.-]$)(?=.*[a-zA-Z])[a-zA-Z0-9.-]{6,20}$/;
+
+      if (!regexAliasValido.test(aliasLimpio)) {
+        this.toastService.show(
+          'El alias debe tener entre 6 y 20 caracteres (solo letras sin tilde ni ñ, números, puntos o guiones).',
+          'error'
+        );
+        return;
+      }
+    }
     
     this.loading.set(true);
 
@@ -439,8 +533,21 @@ export class MiTienda implements OnInit, OnDestroy {
           dataActual.logo_tienda = res.url;
         }
 
+        const dt = dataActual.datos_transferencia;
+        const tieneAlgunDatoBancario = !!(
+          aliasLimpio || cbuLimpio || dt?.titular?.trim() || dt?.banco?.trim()
+        );
+
         const payload = {
           ...dataActual,
+          datos_transferencia: tieneAlgunDatoBancario
+            ? {
+                alias: aliasLimpio || null,
+                cbu: cbuLimpio || null,
+                titular: dt?.titular?.trim() || null,
+                banco: dt?.banco?.trim() || null,
+              }
+            : null,
           medios_pago_ids: dataActual.medios_pago.map(m => m.id)
         };
         
@@ -449,27 +556,26 @@ export class MiTienda implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: Catalogo) => {
         this.adminStore.catalogo.set(res);
-        
+
+        if (res.ofrece_correo_arg && this.adminStore.plantillasDimensiones().length === 0) {
+          this.adminStore.refrescarPlantillasDimensiones(res.id);
+        }
+
         this.cargarDatosAlFormulario();
-        
+
         this.toastService.show('Cambios guardados');
-        
+
         this.imagenLogoPendiente = null;
         this.logoPreview = null;
-        
+
         section.forceClose();
         this.loading.set(false);
       },
       error: (err) => {
         console.error('Error al guardar:', err);
 
-        if (err.status === 429) {
-          const mensajeError = err.error.message;
-          this.toastService.show(mensajeError, 'error');
-        }
-        else{
-          this.toastService.show('Hubo un error al guardar o actualizar el producto', 'error');
-        }
+        const mensajeError = err.error?.message || err.error?.error || 'Hubo un error al guardar la configuración.';
+        this.toastService.show(mensajeError, 'error');
 
         this.loading.set(false);
       }
@@ -477,6 +583,7 @@ export class MiTienda implements OnInit, OnDestroy {
   }
 
   resetearValores() {
+    this.cancelarCambioCuentaCa();
     this.cargarDatosAlFormulario();
   }
 }

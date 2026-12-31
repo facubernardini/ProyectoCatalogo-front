@@ -88,10 +88,10 @@
                     }
                 </div>
 
-                @if (adminStore.catalogo()!.descuento_en_efectivo > 0) {
+                @if (precioEfectivo(); as precioEf) {
                     <div class="flex items-center gap-1 mt-1">
                         <span class="text-[10px] md:text-xs text-green-600 font-semibold tracking-tighter">
-                            ${{ calcularPrecioEfectivo(cheapest.precio_descuento || cheapest.precio) | number:'1.0-0' }}
+                            ${{ precioEf | number:'1.0-0' }}
                         </span>
                         <span class="text-[8px] md:text-[10px] text-green-600/70 font-semibold uppercase tracking-wider">
                             pago ef.

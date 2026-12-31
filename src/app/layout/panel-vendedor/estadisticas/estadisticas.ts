@@ -44,7 +44,6 @@ export class Estadisticas implements OnInit {
     if (!datos) return [];
 
     return datos.map(d => {
-      // Leemos la ganancia de extra si ya existe, sino usamos el value original
       const ganancia = d.extra?.gananciaReal ?? d.value;
 
       return {
@@ -52,7 +51,7 @@ export class Estadisticas implements OnInit {
         value: metrica === 'ganancias' ? ganancia : (d.extra?.cantidadVentas || 0),
         extra: {
           ...d.extra,
-          gananciaReal: ganancia // <-- ¡Guardado en el bolsillo seguro!
+          gananciaReal: ganancia
         }
       };
     });

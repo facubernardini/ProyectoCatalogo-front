@@ -1,0 +1,112 @@
+<div class="flex flex-col h-full w-full bg-gray-50 relative animate-in fade-in duration-300"
+     (click)="isDropdownEstadoOpen.set(false)">
+
+    <!-- CABECERA FIJA -->
+    <header class="p-3 pb-2 shrink-0 bg-gray-50 z-20">
+        <div class="flex items-center justify-between max-w-4xl mx-auto w-full gap-2">
+
+            <div class="flex items-center gap-2 min-w-0">
+                <app-icon name="receipt" classes="size-4 fill-current text-gray-500 shrink-0" />
+                <h2 class="text-xs font-medium uppercase tracking-wider text-gray-700 truncate">
+                    Historial de Pedidos
+                </h2>
+            </div>
+
+            <!-- Filtro por Estado -->
+            <div class="relative shrink-0" (click)="$event.stopPropagation()">
+                <button type="button"
+                        (click)="isDropdownEstadoOpen.set(!isDropdownEstadoOpen())"
+                        class="flex items-center justify-between gap-3 px-3 py-1.5 bg-white border border-gray-200 md:hover:bg-gray-100 rounded-lg text-xs font-bold text-brand-text outline-none transition-all">
+                    <span class="whitespace-nowrap">{{ obtenerEstadoLabel() }}</span>
+                    <span class="flex items-center justify-center shrink-0 transition-transform duration-300 ease-in-out"
+                          [class.rotate-180]="isDropdownEstadoOpen()">
+                        <app-icon name="chevron-down" classes="size-3.5 text-gray-500 fill-current" />
+                    </span>
+                </button>
+
+                @if (isDropdownEstadoOpen()) {
+                    <div class="absolute top-full right-0 w-max min-w-44 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-1 animate-in fade-in zoom-in-95 duration-100">
+                        @for (opcion of opcionesEstado; track opcion.label) {
+                            <button type="button"
+                                    (click)="seleccionarEstado(opcion.valor)"
+                                    class="w-full flex items-center justify-between gap-3 px-2.5 py-2 text-xs transition-colors rounded-md"
+                                    [class.bg-brand-accent/10]="pedidosManager.estadoFiltro() === opcion.valor"
+                                    [class.text-brand-accent]="pedidosManager.estadoFiltro() === opcion.valor"
+                                    [class.font-bold]="pedidosManager.estadoFiltro() === opcion.valor"
+                                    [class.text-gray-600]="pedidosManager.estadoFiltro() !== opcion.valor"
+                                    [class.font-medium]="pedidosManager.estadoFiltro() !== opcion.valor"
+                                    [class.md:hover:bg-gray-50]="pedidosManager.estadoFiltro() !== opcion.valor">
+                                <span class="whitespace-nowrap">{{ opcion.label }}</span>
+                                @if (pedidosManager.estadoFiltro() === opcion.valor) {
+                                    <app-icon name="check" classes="size-3.5 fill-current shrink-0" />
+                                }
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+
+        </div>
+    </header>
+
+    <!-- ÁREA SCROLLEABLE -->
+    <main class="flex-1 overflow-y-auto px-3 pt-1 relative">
+        <div class="flex flex-col gap-2 max-w-4xl mx-auto w-full md:min-h-[75vh] pb-20">
+
+            <!-- Spinner Central de Carga Inicial -->
+            @if (pedidosManager.isLoading() && pedidosManager.pedidos().length === 0) {
+                <div class="flex flex-col items-center justify-center py-16 animate-in fade-in">
+                    <svg class="animate-spin size-7 text-brand-accent mb-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-xs font-semibold text-gray-500 animate-pulse">
+                        Cargando pedidos...
+                    </span>
+                </div>
+            }
+
+            @for (grupo of pedidosAgrupados(); track grupo.etiqueta) {
+                <!-- Cabecera del Grupo -->
+                <div class="p-1 pb-0.5 animate-in fade-in">
+                    <h3 class="text-[11px] font-bold text-brand-accent/80 uppercase tracking-widest flex items-center gap-2">
+                        <app-icon name="chevron-down" classes="size-4 fill-current text-brand-accent/80" />
+                        {{ grupo.etiqueta }}
+                        <span class="h-px flex-1 bg-brand-accent/10"></span>
+                    </h3>
+                </div>
+
+                <!-- Lista de Cards -->
+                <div class="flex flex-col gap-2.5">
+                    @for (pedido of grupo.pedidos; track pedido.id) {
+                        <app-pedido-bo-card [pedido]="pedido" />
+                    }
+                </div>
+            } @empty {
+                @if (!pedidosManager.isLoading()) {
+                    <div class="w-full py-12 border border-dashed border-gray-200 bg-white rounded-lg flex flex-col items-center justify-center text-gray-400 gap-2 mt-1 animate-in fade-in">
+                        <app-icon name="receipt" classes="size-7 fill-current opacity-40" />
+                        <span class="text-xs font-medium text-gray-500">
+                            No hay pedidos registrados para este filtro.
+                        </span>
+                    </div>
+                }
+            }
+
+            <!-- Spinner de Paginación Infinita -->
+            @if (pedidosManager.isLoading() && pedidosManager.pedidos().length > 0) {
+                <div class="w-full flex items-center justify-center py-4 animate-in fade-in">
+                    <svg class="animate-spin size-6 text-brand-accent" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
+            }
+
+            <!-- Sentinel para IntersectionObserver -->
+            <div #scrollSentinel class="h-4 w-full shrink-0" aria-hidden="true"></div>
+
+        </div>
+    </main>
+
+</div>

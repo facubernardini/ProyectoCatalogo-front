@@ -41,6 +41,10 @@ export const routes: Routes = [
     { path: 'not-found', component: NotFound },
     { path: 'server-error', component: ErrorView },
 
+    { path: 'compras/:id',
+        loadComponent: () => import('./layout/catalogo/pedido-detalle/pedido-detalle').then(m => m.PedidoDetalle)
+    },
+
     { matcher: subdominioMatcher, component: CatalogoPublico },
 
     { path: '', component: Home },
@@ -74,6 +78,18 @@ export const routes: Routes = [
             { path: 'inicio', component: DashboardBO },
             { path: 'vendedores', component: Vendedores },
             { path: 'catalogos', component: Catalogos },
+            {
+                path: 'estadisticas',
+                loadComponent: () =>
+                    import('./layout/backoffice/estadisticas-bo/estadisticas-bo')
+                    .then((m) => m.EstadisticasBo),
+            },
+            {
+                path: 'pedidos',
+                loadComponent: () =>
+                    import('./layout/backoffice/pedidos-bo/pedidos-bo')
+                    .then((m) => m.PedidosBo),
+            },
         ]
     },
     

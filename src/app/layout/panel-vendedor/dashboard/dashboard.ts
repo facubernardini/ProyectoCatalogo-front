@@ -10,6 +10,7 @@ import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { PedidosManagerService } from 'src/app/core/services/pedidos-manager.service';
 import { ToastService } from 'src/app/core/services/toast.service';
 import { APP_CONFIG } from 'src/app/shared/constants/app.constants';
+import { MetodoEntrega } from 'src/app/shared/enums/metodo-entrega.enum';
 import { SuscripcionEstado } from 'src/app/shared/enums/suscripcion.enum';
 import { PedidoFormService } from 'src/app/shared/services/pedido-form.service';
 import { PedidoPreviewService } from 'src/app/shared/services/pedido-preview.service';
@@ -34,6 +35,7 @@ export class Dashboard {
 
   estadoPedido = EstadoPedido;
   estadoSuscripcion = SuscripcionEstado;
+  metodoEntregaEnum = MetodoEntrega;
 
   readonly umbralStock = APP_CONFIG.AVISO_BAJO_STOCK;
   readonly diasParaPagar = APP_CONFIG.DIAS_PARA_PAGAR_SUSCRIPCION;
@@ -52,8 +54,12 @@ export class Dashboard {
   );
 
   pedidosPendientes = computed(() => {
-    const pendientes = this.adminStore.pedidosActivos().filter(p => p.estado === EstadoPedido.PENDIENTE);
-    return pendientes.sort((a, b) => new Date(b.creado_el).getTime() - new Date(a.creado_el).getTime());
+    const activos = this.adminStore.pedidosActivos().filter(p => 
+      p.estado === EstadoPedido.PENDIENTE ||
+      p.estado === EstadoPedido.EN_PREPARACION ||
+      p.estado === EstadoPedido.LISTO_PARA_ENTREGAR
+    );
+    return activos.sort((a, b) => new Date(b.creado_el).getTime() - new Date(a.creado_el).getTime());
   });
 
   // PRODUCTOS
@@ -117,8 +123,24 @@ export class Dashboard {
     return dias;
   });
 
+  esCorreoArg(pedido: PedidoDTO): boolean {
+    return pedido.metodo_entrega === MetodoEntrega.ENVIO_CORREO_ARG;
+  }
+
+  estaImportadoCA(pedido: PedidoDTO): boolean {
+    return this.esCorreoArg(pedido) && !!pedido.detalle_envio?.importado_el;
+  }
+
   verPlanes() {
     this.planesDialogService.open(true);
+  }
+
+  async importarEnvioCorreoArg(pedido: PedidoDTO) {
+    await this.pedidosManager.importarEnvioCorreoArg(pedido);
+  }
+
+  async despacharPedido(pedido: PedidoDTO) {
+    await this.pedidosManager.despacharPedido(pedido);
   }
 
   async finalizarPedido(pedido: PedidoDTO) {

@@ -8,6 +8,9 @@ import { ToastService } from 'src/app/core/services/toast.service';
 import { Icon } from 'src/app/shared/components/icon';
 import { trigger, transition, style, animate } from '@angular/animations';
 import { ProductCardIndumentaria } from '../product-card-indumentaria/product-card-indumentaria';
+import { CorreoArgentinoService } from 'src/app/core/services/correo-argentino.service';
+import { RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
+import { DeliveredType } from 'src/app/shared/enums/correo-argentino.enum';
 
 @Component({
   selector: 'app-producto-detalle',
@@ -32,6 +35,7 @@ export class ProductoDetalle implements OnInit {
   public cartService = inject(CartService);
   private router = inject(Router);
   private toastService = inject(ToastService);
+  private correoArgentinoService = inject(CorreoArgentinoService);
 
   slug = input.required<string>();
 
@@ -42,8 +46,26 @@ export class ProductoDetalle implements OnInit {
   imagenPrincipal = signal<string | null>(null);
   talleSeleccionado = signal<string | null>(null);
   colorSeleccionado = signal<string | null>(null);
+
+  imagenCargada = signal<boolean>(false);
   
   touchStartX = 0;
+
+  // SEÑALES PARA EL COTIZADOR (sincronizadas con CorreoArgentinoService)
+  cpDestino = this.correoArgentinoService.codigoPostal;
+  cpCotizado = signal<string>('');
+  cotizacionesExpandidas = signal<boolean>(true);
+  cargandoEnvio = signal(false);
+  opcionesEnvio = signal<RateDTO[]>([]);
+  errorEnvio = signal<string | null>(null);
+
+  enviosDomicilio = computed(() => 
+    this.opcionesEnvio().filter(rate => rate.deliveredType === DeliveredType.D)
+  );
+
+  retirosSucursal = computed(() => 
+    this.opcionesEnvio().filter(rate => rate.deliveredType === DeliveredType.S)
+  );
 
   productoActual = computed(() => {
     const productos = this.adminStore.productos();
@@ -146,6 +168,32 @@ export class ProductoDetalle implements OnInit {
     const url = this.imagenPrincipal();
     const index = prod.imagenes.findIndex(img => img.url === url);
     return index !== -1 ? index + 1 : 1;
+  });
+
+  precioEfectivo = computed<number | null>(() => {
+    const pres = this.presentacionActiva();
+    const catalogo = this.adminStore.catalogo();
+    if (!pres || !catalogo) return null;
+
+    const precioVigente = Number(pres.precio_descuento || pres.precio);
+
+    // 1. Prioridad: precio_contado individual (solo si está habilitado en el catálogo)
+    if (
+      catalogo.permite_precio_contado_individual &&
+      pres.precio_contado != null &&
+      Number(pres.precio_contado) > 0
+    ) {
+      const precioFijo = Number(pres.precio_contado);
+      return precioFijo < precioVigente ? precioFijo : null;
+    }
+
+    // 2. Fallback: descuento global en efectivo
+    const descuentoGlobal = Number(catalogo.descuento_en_efectivo || 0);
+    if (descuentoGlobal > 0) {
+      return Math.round(precioVigente * (1 - descuentoGlobal / 100));
+    }
+
+    return null;
   });
 
   constructor() {
@@ -305,6 +353,10 @@ export class ProductoDetalle implements OnInit {
   }
 
   abrirVisualizador() {
+    const prod = this.productoActual();
+    const tieneFoto = Boolean(this.imagenPrincipal()) || Boolean(prod?.imagenes?.length);
+    if (!tieneFoto) return;
+
     this.visualizadorAbierto.set(true);
     document.body.style.overflow = 'hidden';
   }
@@ -360,5 +412,65 @@ export class ProductoDetalle implements OnInit {
       // 4. Fallback: Si es texto raro (ej: "38/39", "A Medida"), ordenamiento alfabético estándar
       return a.localeCompare(b);
     });
+  }
+
+  // --- Cotizador ---
+
+  actualizarCP(event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.correoArgentinoService.actualizarCodigoPostal(input.value);
+  }
+
+  calcularEnvio() {
+    const cp = this.cpDestino().trim();
+    
+    if (!cp || cp.length < 4) {
+      this.errorEnvio.set('Ingresá un código postal válido.');
+      return;
+    }
+
+    const prod = this.productoActual();
+    if (!prod) return;
+
+    this.cargandoEnvio.set(true);
+    this.errorEnvio.set(null);
+    this.opcionesEnvio.set([]);
+
+    const slug = this.adminStore.catalogo()?.slug || '';
+
+    this.correoArgentinoService.cotizarEnvio(
+      slug, 
+      cp, 
+      this.cantidad(),
+      prod, 
+      this.presentacionActiva()
+    ).subscribe({
+      next: (tarifas: RateDTO[]) => {
+        this.cargandoEnvio.set(false);
+        
+        if (tarifas.length > 0) {
+          this.cpCotizado.set(cp);
+          this.opcionesEnvio.set(tarifas);
+          this.cotizacionesExpandidas.set(true);
+        } else {
+          this.errorEnvio.set('No hay opciones de envío disponibles para este destino.');
+        }
+      },
+      error: (err) => {
+        this.cargandoEnvio.set(false);
+        this.errorEnvio.set(err.error?.error || err.message || 'Error al cotizar el envío.');
+      }
+    });
+  }
+
+  editarCP() {
+    this.opcionesEnvio.set([]);
+    this.errorEnvio.set(null);
+    this.cpCotizado.set('');
+    this.cotizacionesExpandidas.set(true);
+  }
+
+  toggleCotizaciones() {
+    this.cotizacionesExpandidas.update(expandido => !expandido);
   }
 }

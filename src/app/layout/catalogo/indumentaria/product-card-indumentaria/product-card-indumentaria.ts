@@ -60,6 +60,33 @@ export class ProductCardIndumentaria {
     });
   });
 
+  precioEfectivo = computed<number | null>(() => {
+    const cheapest = this.mejorOferta();
+    const catalogo = this.adminStore.catalogo();
+    if (!cheapest || !catalogo) return null;
+
+    const precioVigente = Number(cheapest.precio_descuento || cheapest.precio);
+
+    // 1. Prioridad: precio_contado individual (solo si está habilitado en el catálogo)
+    if (
+      catalogo.permite_precio_contado_individual &&
+      cheapest.precio_contado != null &&
+      Number(cheapest.precio_contado) > 0
+    ) {
+      const precioFijo = Number(cheapest.precio_contado);
+      // Si es >= al precio vigente, no muestra descuento ni cae al % global
+      return precioFijo < precioVigente ? precioFijo : null;
+    }
+
+    // 2. Fallback: descuento global en efectivo
+    const descuentoGlobal = Number(catalogo.descuento_en_efectivo || 0);
+    if (descuentoGlobal > 0) {
+      return Math.round(precioVigente * (1 - descuentoGlobal / 100));
+    }
+
+    return null;
+  });
+
   navegarAlDetalle() {
     const prod = this.producto();
         

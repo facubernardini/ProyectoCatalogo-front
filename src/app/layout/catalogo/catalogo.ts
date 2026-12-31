@@ -31,7 +31,6 @@ import { ExploradorProductosService } from 'src/app/shared/services/explorador-p
 import { CartService } from 'src/app/shared/services/cart.service';
 import { ConfirmDialog } from "src/app/shared/dialogs/confirm-dialog/confirm-dialog";
 import { ActivatedRoute, Router } from '@angular/router';
-import { isDominioBase } from 'src/app/core/data/domains.data';
 import { ImageViewer } from "src/app/shared/dialogs/image-viewer/image-viewer";
 import { Indumentaria } from './indumentaria/indumentaria';
 import { HeroIndumentaria } from './indumentaria/hero-indumentaria/hero-indumentaria';
@@ -41,6 +40,9 @@ import { Producto } from 'src/app/core/models/producto.model';
 import { GrillaProductos } from './indumentaria/grilla-productos/grilla-productos';
 import { combineLatest } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Checkout } from './checkout/checkout';
+import { obtenerSlugDesdeSubdominio } from 'src/app/shared/utils/obtener-subdominio.util';
+import { getContrastColor } from 'src/app/shared/utils/obtener-color-contraste.util';
 import { EmptyShop } from './empty-shop/empty-shop';
 import { BannersCarousel } from './banners-carousel/banners-carousel';
 
@@ -73,6 +75,7 @@ import { BannersCarousel } from './banners-carousel/banners-carousel';
     ProductosIndumentaria,
     ProductoDetalle,
     GrillaProductos,
+    Checkout,
     EmptyShop,
     BannersCarousel
 ],
@@ -93,7 +96,7 @@ export class CatalogoPublico implements OnInit, OnDestroy {
   isDesktop = signal(window.innerWidth >= 768);
 
   // Indumentaria
-  vistaActual = signal<'home' | 'detalle' | 'grilla'>('home');
+  vistaActual = signal<'home' | 'detalle' | 'grilla' | 'checkout'>('home');
   productoSlugActivo = signal<string | null>(null);
   tituloGrilla = signal<string>('');
   productosFiltrados = signal<Producto[]>([]);
@@ -120,7 +123,7 @@ export class CatalogoPublico implements OnInit, OnDestroy {
           
           root.style.setProperty('--theme-accent', hex);
           
-          root.style.setProperty('--theme-accent-contrast', this.getContrastColor(hex));
+          root.style.setProperty('--theme-accent-contrast', getContrastColor(hex));
 
           root.style.setProperty('--theme-bg', `color-mix(in srgb, ${hex} 5%, #F8FAFC)`);
 
@@ -253,7 +256,7 @@ export class CatalogoPublico implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    const slug = this.obtenerSlugDesdeSubdominio();
+    const slug = obtenerSlugDesdeSubdominio();
 
     if (slug) {
       this.renderer.addClass(this.document.body, 'tema-catalogo');
@@ -267,6 +270,9 @@ export class CatalogoPublico implements OnInit, OnDestroy {
       if (segments.length === 0) {
         this.vistaActual.set('home');
       } 
+      else if (segments.length > 0 && segments[0].path === 'checkout') {
+        this.vistaActual.set('checkout');
+      }
       else if (segments.length === 2 && segments[0].path === 'productos') {
         // Detalle de producto: /productos/nombre-producto
         this.vistaActual.set('detalle');
@@ -276,7 +282,7 @@ export class CatalogoPublico implements OnInit, OnDestroy {
         // Subcategoría: /agrupadora/subcategoria
         this.vistaActual.set('grilla');
       }
-      else if (segments.length > 0 && (segments[0].path === 'search' || segments[0].path === 'destacados' || segments[0].path === 'ofertas' || segments[0].path === 'productos')) { 
+      else if (segments.length > 0 && (segments[0].path === 'search' || segments[0].path === 'destacados' || segments[0].path === 'ofertas' || segments[0].path === 'productos' || segments[0].path === 'checkout')) { 
         this.vistaActual.set('grilla');
       }
       else if (segments.length === 1) {
@@ -294,16 +300,6 @@ export class CatalogoPublico implements OnInit, OnDestroy {
     this.renderer.removeAttribute(this.document.documentElement, 'data-theme');
   }
 
-  private obtenerSlugDesdeSubdominio(): string | null {
-    const host = window.location.hostname;
-
-    if (isDominioBase(host)) {
-      return null;
-    }
-
-    return host.split('.')[0];
-  }
-
   public crearSlug(texto: string): string {
     if (!texto) return '';
 
@@ -313,15 +309,5 @@ export class CatalogoPublico implements OnInit, OnDestroy {
       .replace(/[^a-z0-9 -]/g, '')
       .replace(/\s+/g, '-')
       .replace(/-+/g, '-');
-  }
-
-  private getContrastColor(hex: string): string {
-    const cleanHex = hex.replace('#', '');
-    const r = parseInt(cleanHex.substring(0, 2), 16);
-    const g = parseInt(cleanHex.substring(2, 4), 16);
-    const b = parseInt(cleanHex.substring(4, 6), 16);
-
-    const yiq = ((r * 299) + (g * 587) + (b * 114)) / 1000;
-    return (yiq >= 128) ? '#0F172A' : '#FFFFFF';
   }
 }

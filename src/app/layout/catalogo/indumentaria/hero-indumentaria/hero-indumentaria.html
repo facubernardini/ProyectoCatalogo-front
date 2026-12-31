@@ -82,20 +82,46 @@
             </div>
         }
 
-        <!-- Sección de Descuento Efectivo -->
-        @if (adminStore.catalogo()!.descuento_en_efectivo > 0) {
-            <div class="mt-8 md:mt-12 flex flex-col items-center justify-center text-center gap-1">
-                <div class="flex items-center justify-center size-10 md:size-12 text-brand-text">
-                    <app-icon name="discount" classes="size-6 md:size-8 fill-current" />
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-sm md:text-base font-black text-brand-text uppercase tracking-widest">
-                        {{ adminStore.catalogo()!.descuento_en_efectivo }}% OFF
-                    </span>
-                    <span class="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mt-0.5">
-                        Abonando en efectivo
-                    </span>
-                </div>
+        <!-- Avisos del Catálogo (Descuento Efectivo / Correo Argentino) -->
+        @if ((adminStore.catalogo()?.descuento_en_efectivo ?? 0) > 0 || adminStore.catalogo()?.ofrece_correo_arg) {
+            <div class="mt-8 md:mt-12 flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-12">
+
+                @if ((adminStore.catalogo()?.descuento_en_efectivo ?? 0) > 0) {
+                    <div class="flex flex-col items-center justify-center text-center gap-1">
+                        <div class="flex items-center justify-center size-10 md:size-12 text-brand-text">
+                            <app-icon name="discount" classes="size-6 md:size-8 fill-current" />
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm md:text-base font-black text-brand-text uppercase tracking-widest">
+                                {{ adminStore.catalogo()!.descuento_en_efectivo }}% OFF
+                            </span>
+                            <span class="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mt-0.5">
+                                Abonando en efectivo
+                            </span>
+                        </div>
+                    </div>
+                }
+
+                @if ((adminStore.catalogo()?.descuento_en_efectivo ?? 0) > 0 && adminStore.catalogo()?.ofrece_correo_arg) {
+                    <div class="hidden sm:block w-px h-14 bg-gray-200"></div>
+                }
+
+                @if (adminStore.catalogo()?.ofrece_correo_arg) {
+                    <div class="flex flex-col items-center justify-center text-center gap-1">
+                        <div class="flex items-center justify-center size-10 md:size-12 text-brand-text">
+                            <app-icon name="delivery-truck" classes="size-6 md:size-8 fill-current" />
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm md:text-base font-black text-brand-text uppercase tracking-widest">
+                                Envíos a todo el país
+                            </span>
+                            <span class="text-[10px] md:text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mt-0.5">
+                                Por Correo Argentino
+                            </span>
+                        </div>
+                    </div>
+                }
+
             </div>
         }
     </div>
