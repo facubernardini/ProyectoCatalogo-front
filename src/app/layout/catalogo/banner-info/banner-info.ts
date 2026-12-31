@@ -38,6 +38,13 @@ export class BannerInfo {
       });
     }
 
+    if (cat.ofrece_correo_arg) {
+      mensajes.push({
+        texto: 'Envíos a todo el país por Correo Argentino',
+        icono: 'delivery-truck'
+      });
+    }
+
     return mensajes;
   });
 

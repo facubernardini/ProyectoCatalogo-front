@@ -10,11 +10,14 @@
             <div class="w-12 h-1.5 bg-gray-200 rounded-full mx-auto mb-4 shrink-0"></div>
 
             <div class="flex-1 min-h-0 overflow-hidden -mx-5">
-                <div class="flex h-full w-full transition-transform duration-300 ease-out"
+                <div class="flex w-full transition-transform duration-300 ease-out"
+                     [class.h-full]="isSearchingActive()"
                      [class.-translate-x-full]="mostrandoDetalleEnvio()"
                      [class.translate-x-0]="!mostrandoDetalleEnvio()">
 
-                    <div class="w-full shrink-0 px-4 flex flex-col min-h-0"
+                    <!-- PANEL 1: DETALLE DEL PEDIDO -->
+                    <div class="w-full shrink-0 px-4 flex flex-col min-h-0 overflow-hidden"
+                         [class]="isSearchingActive() ? 'h-full' : 'max-h-[calc(90dvh-4.375rem)]'"
                          [attr.inert]="mostrandoDetalleEnvio() ? '' : null">
 
                         <div class="flex items-center justify-between mb-0.5 shrink-0">
@@ -28,7 +31,7 @@
                                 @if (!isEditing() && !isSearchingActive() && pedidoEditable()!.estado !== estadoPedido.CANCELADO) {
                                     <button (click)="copiarTicket()" 
                                             title="Copiar para WhatsApp"
-                                            class="flex items-center justify-center size-8 rounded-lg bg-gray-100 text-gray-500 md:hover:text-brand-accent md:hover:bg-brand-accent/10 active:scale-95 transition-all">
+                                            class="flex items-center justify-center size-8 rounded-sm bg-gray-100 text-gray-500 md:hover:text-brand-accent md:hover:bg-brand-accent/10 active:scale-95 transition-all">
                                         <app-icon name="copy" classes="size-4 fill-current" />
                                     </button>
                                 }
@@ -71,7 +74,7 @@
                             </div>
                         </div>
 
-                        <div class="flex-1 overflow-hidden flex flex-col gap-2 pb-2 px-0.5 mt-2">
+                        <div class="flex-1 min-h-0 overflow-hidden flex flex-col gap-2 pb-2 px-0.5 mt-2">
                             
                             <div [class.hidden]="isSearchingActive()" class="grid grid-cols-12 gap-3 shrink-0 animate-in fade-in duration-200">
                                 <div class="col-span-12">
@@ -307,7 +310,7 @@
                                     }
                                 } @else {
                                     <div class="flex flex-col gap-2 animate-in fade-in duration-200">
-                                        @for (prod of pedidoEditable()!.productos; track prod.producto_id; let i = $index) {
+                                        @for (prod of pedidoEditable()!.productos; track prod.presentacion_id; let i = $index) {
                                             <div class="flex items-center gap-2 p-1 bg-gray-100 border border-gray-100 rounded-lg relative transition-all">
                                                 
                                                 <div class="size-12 rounded-lg bg-gray-50 shrink-0 overflow-hidden flex items-center justify-center border border-gray-100">
@@ -457,14 +460,14 @@
                         @if (!isSearchingActive()) {
                             <div class="flex gap-3 shrink-0 pt-1 animate-in fade-in">
                                 <button (click)="cerrar()" 
-                                        class="flex-1 py-2.5 bg-gray-100 text-gray-500 font-bold rounded-2xl active:scale-95 transition-all">
+                                        class="flex-1 py-2.5 bg-gray-100 text-gray-500 font-bold rounded-xl active:scale-95 transition-all">
                                     {{ isEditing() ? 'Cancelar' : 'Cerrar' }}
                                 </button>
                                 
                                 @if (isEditing()) {
                                     <button (click)="guardar()" 
                                             [disabled]="datosInvalidos()"
-                                            class="flex-1 py-2.5 bg-brand-accent text-white font-bold rounded-2xl shadow-lg shadow-brand-accent/20 active:scale-95 transition-all disabled:opacity-50 disabled:grayscale animate-in fade-in duration-200">
+                                            class="flex-1 py-2.5 bg-brand-accent text-white font-bold rounded-xl shadow-lg shadow-brand-accent/20 active:scale-95 transition-all disabled:opacity-50 disabled:grayscale animate-in fade-in duration-200">
                                         Guardar cambios
                                     </button>
                                 }
@@ -472,7 +475,9 @@
                         }
                     </div>
 
-                    <div class="w-full shrink-0 px-4 flex flex-col min-h-0"
+                    <!-- PANEL 2: DATOS DE ENVÍO -->
+                    <div class="w-full shrink-0 px-4 flex flex-col min-h-0 overflow-hidden"
+                         [class]="isSearchingActive() ? 'h-full' : 'max-h-[calc(90dvh-4.375rem)]'"
                          [attr.inert]="!mostrandoDetalleEnvio() ? '' : null">
                         
                         @if (pedidoEditable()!.detalle_envio; as envio) {
@@ -561,6 +566,14 @@
                                                     {{ envio.sucursal_id || '—' }}
                                                 </p>
                                             </div>
+                                            @if (envio.calle) {
+                                                <div class="col-span-12">
+                                                    <p class="text-[10px] font-bold uppercase text-gray-400">Dirección</p>
+                                                    <p class="text-xs font-bold text-brand-text mt-0.5">
+                                                        {{ envio.calle }}{{ envio.numero ? ' ' + envio.numero : '' }}
+                                                    </p>
+                                                </div>
+                                            }
                                         </div>
                                     </div>
                                 }
@@ -579,7 +592,7 @@
                                             </p>
                                         </div>
 
-                                        @if (envio.envio_a === deliveredType.D || envio.calle || envio.numero || envio.piso || envio.depto) {
+                                        @if (envio.envio_a === deliveredType.D) {
                                             <div class="col-span-8">
                                                 <p class="text-[10px] font-bold uppercase text-gray-400">Calle</p>
                                                 <p class="text-xs font-bold text-brand-text mt-0.5">
@@ -662,7 +675,7 @@
                             <div class="flex gap-3 shrink-0 pt-2 border-t border-gray-100">
                                 <button type="button"
                                         (click)="volverAlPedido()" 
-                                        class="flex-1 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-2xl active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                                        class="flex-1 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl active:scale-95 transition-all flex items-center justify-center gap-1.5">
                                     <app-icon name="back" classes="size-4 fill-current" />
                                     Volver
                                 </button>

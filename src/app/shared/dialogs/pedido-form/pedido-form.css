@@ -1,0 +1,12 @@
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.animate-side-panel {
+  animation: slideInRight 0.25s ease-out;
+}

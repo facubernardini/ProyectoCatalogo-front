@@ -1,16 +1,27 @@
-import { Component, computed, effect, inject, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { animate, style, transition, trigger } from '@angular/animations';
+import { debounceTime, distinctUntilChanged, Subject, Subscription } from 'rxjs';
 import { Icon } from '@shared/components/icon';
-import { AdminStoreService } from 'src/app/core/services/admin-store.service';
-import { ToastService } from 'src/app/core/services/toast.service';
-import { PedidoFormService } from '../../services/pedido-form.service';
 import { CrearPedidoRequest, EstadoPago, EstadoPedido, ProductoPedidoForm } from 'src/app/core/models/pedido.model';
+import { AdminStoreService } from 'src/app/core/services/admin-store.service';
+import { PedidosManagerService } from 'src/app/core/services/pedidos-manager.service';
+import { ToastService } from 'src/app/core/services/toast.service';
 import { MedioPago } from '../../enums/medio-pago.enum';
 import { MetodoEntrega } from '../../enums/metodo-entrega.enum';
-import { debounceTime, distinctUntilChanged, Subject, Subscription } from 'rxjs';
-import { trigger, transition, style, animate } from '@angular/animations';
-import { PedidosManagerService } from 'src/app/core/services/pedidos-manager.service';
+import { PedidoFormService } from '../../services/pedido-form.service';
 
 @Component({
   selector: 'app-pedido-form',
@@ -23,7 +34,6 @@ import { PedidosManagerService } from 'src/app/core/services/pedidos-manager.ser
         style({ transform: 'translateY(10px)', opacity: 0 }),
         animate('200ms ease-out', style({ transform: 'translateY(0)', opacity: 1 }))
       ]),
-      
       transition(':increment', [
         style({ transform: 'translateY(-10px)', opacity: 0 }),
         animate('200ms ease-out', style({ transform: 'translateY(0)', opacity: 1 }))
@@ -43,6 +53,9 @@ export class PedidoForm implements OnInit, OnDestroy {
   private adminStore = inject(AdminStoreService);
   private toastService = inject(ToastService);
 
+  scrollBody = viewChild<ElementRef<HTMLDivElement>>('scrollBody');
+  searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+
   listaMediosPago = Object.values(MedioPago);
   listaMetodosEntrega = Object.values(MetodoEntrega).filter(
     metodo => metodo !== MetodoEntrega.ENVIO_CORREO_ARG
@@ -58,7 +71,9 @@ export class PedidoForm implements OnInit, OnDestroy {
 
   // --- LÓGICA DE BÚSQUEDA DE PRODUCTOS ---
   searchQuery = signal<string>('');
+  isSearchFocused = signal<boolean>(false);
   isSearchingActive = computed(() => this.searchQuery().trim().length > 0);
+  modoBusqueda = computed(() => this.isSearchFocused() || this.isSearchingActive());
   isLoadingResults = signal<boolean>(false);
 
   resultadosBusquedaCompletos = signal<any[]>([]);
@@ -69,6 +84,7 @@ export class PedidoForm implements OnInit, OnDestroy {
 
   private searchSubject = new Subject<string>();
   private searchSubscription!: Subscription;
+  private blurTimer: ReturnType<typeof setTimeout> | null = null;
 
   resultadosBusqueda = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
@@ -108,7 +124,10 @@ export class PedidoForm implements OnInit, OnDestroy {
 
       untracked(() => {
         if (!estaAbierto) {
-          this.limpiarBusqueda();
+          this.salirModoBusqueda();
+          this.isDropdownEntregaOpen.set(false);
+          this.isDropdownPagoOpen.set(false);
+          this.isDropdownEstadoOpen.set(false);
         }
       });
     });
@@ -127,12 +146,64 @@ export class PedidoForm implements OnInit, OnDestroy {
     if (this.searchSubscription) {
       this.searchSubscription.unsubscribe();
     }
+    if (this.blurTimer) {
+      clearTimeout(this.blurTimer);
+    }
+  }
+
+  onSearchFocus() {
+    if (this.blurTimer) {
+      clearTimeout(this.blurTimer);
+      this.blurTimer = null;
+    }
+
+    this.isDropdownEntregaOpen.set(false);
+    this.isDropdownPagoOpen.set(false);
+    this.isDropdownEstadoOpen.set(false);
+    this.isSearchFocused.set(true);
+
+    requestAnimationFrame(() => {
+      this.scrollBody()?.nativeElement.scrollTo({ top: 0 });
+    });
+  }
+
+  onSearchBlur() {
+    if (this.blurTimer) {
+      clearTimeout(this.blurTimer);
+    }
+
+    this.blurTimer = setTimeout(() => {
+      this.isSearchFocused.set(false);
+      this.blurTimer = null;
+    }, 150);
+  }
+
+  cerrarTeclado(event: Event) {
+    event.preventDefault();
+    (event.target as HTMLInputElement)?.blur();
+  }
+
+  cerrarTecladoDesdeResultados() {
+    if (this.isSearchFocused()) {
+      this.searchInput()?.nativeElement.blur();
+    }
+  }
+
+  salirModoBusqueda() {
+    if (this.blurTimer) {
+      clearTimeout(this.blurTimer);
+      this.blurTimer = null;
+    }
+
+    this.searchInput()?.nativeElement.blur();
+    this.limpiarBusqueda();
+    this.isSearchFocused.set(false);
   }
 
   onSearchInput(valor: string) {
     this.searchQuery.set(valor);
     const queryTrim = valor.trim();
-    
+
     if (queryTrim.length > 0) {
       this.isLoadingResults.set(true);
       this.searchSubject.next(queryTrim);
@@ -177,13 +248,9 @@ export class PedidoForm implements OnInit, OnDestroy {
       }
     }
 
-    // Guardamos TODOS los resultados
     this.resultadosBusquedaCompletos.set(resultados);
-    
-    // Reiniciamos la paginación a la página 1
     this.paginaActual = 1;
-    this.cargarMasResultados(true); 
-    
+    this.cargarMasResultados(true);
     this.isLoadingResults.set(false);
   }
 
@@ -194,7 +261,7 @@ export class PedidoForm implements OnInit, OnDestroy {
       const start = this.paginaActual * this.itemsPorPagina;
       const end = start + this.itemsPorPagina;
       const nuevosItems = this.resultadosBusquedaCompletos().slice(start, end);
-      
+
       if (nuevosItems.length > 0) {
         this.resultadosVisibles.update(actuales => [...actuales, ...nuevosItems]);
         this.paginaActual++;
@@ -202,21 +269,11 @@ export class PedidoForm implements OnInit, OnDestroy {
     }
   }
 
-  // Detecta cuando el usuario scrollea al final del contenedor de resultados
-  onScrollResultados(event: any) {
-    const element = event.target;
+  onScrollResultados(event: Event) {
+    const element = event.target as HTMLElement;
     if (element.scrollHeight - element.scrollTop <= element.clientHeight + 50) {
       this.cargarMasResultados(false);
     }
-  }
-
-  hacerScrollBuscador(elementoBuscador: HTMLElement) {
-    setTimeout(() => {
-      elementoBuscador.scrollIntoView({ 
-        behavior: 'smooth', 
-        block: 'start'
-      });
-    }, 300);
   }
 
   limpiarBusqueda() {
@@ -250,7 +307,7 @@ export class PedidoForm implements OnInit, OnDestroy {
       return { ...data };
     });
 
-    this.limpiarBusqueda(); 
+    this.salirModoBusqueda();
   }
 
   sumarCantidad(index: number) {
@@ -276,7 +333,7 @@ export class PedidoForm implements OnInit, OnDestroy {
     });
   }
 
-  // --- LÓGICA FINANCIERA  ---
+  // --- LÓGICA FINANCIERA ---
 
   descuentoEfectivoCatalogo(): number {
     return this.adminStore.catalogo()?.descuento_en_efectivo || 0;
@@ -293,7 +350,7 @@ export class PedidoForm implements OnInit, OnDestroy {
   calcularSubtotal(): number {
     const productos = this.pedidoFormService.formData().productos;
     if (!productos || productos.length === 0) return 0;
-    
+
     return productos.reduce((total, prod) => total + (prod.precio_unitario * prod.cantidad), 0);
   }
 
@@ -308,7 +365,6 @@ export class PedidoForm implements OnInit, OnDestroy {
   getFactorEfectivoItem(precioVigente: number, precioContado?: number | null): number {
     if (precioVigente <= 0) return 0;
 
-    // 1. Prioridad: precio_contado individual (si está activo en el catálogo)
     if (
       this.permitePrecioContadoIndividual() &&
       precioContado != null &&
@@ -320,7 +376,6 @@ export class PedidoForm implements OnInit, OnDestroy {
         : 0;
     }
 
-    // 2. Fallback: porcentaje general de la tienda
     const porcentajeGlobal = this.descuentoEfectivoCatalogo();
     if (porcentajeGlobal > 0) {
       return porcentajeGlobal / 100;
@@ -408,36 +463,31 @@ export class PedidoForm implements OnInit, OnDestroy {
   guardarPedido() {
     const formData = this.pedidoFormService.formData();
     const catalogoId = this.adminStore.catalogo()?.id;
-    
-    // 1. Validaciones (¡Quitamos la restricción del nombre aquí!)
+
     if (!catalogoId || formData.productos.length === 0) {
       this.toastService.show('Faltan productos o catálogo', 'error');
       return;
     }
 
-    // Validación extra recomendada: Si es envío, la dirección debería ser obligatoria
-    if (formData.metodo_entrega === this.metodosEntrega.ENVIO_LOCAL && (!formData.comprador_direccion || formData.comprador_direccion.trim() === '')) {
+    if (
+      formData.metodo_entrega === this.metodosEntrega.ENVIO_LOCAL &&
+      (!formData.comprador_direccion || formData.comprador_direccion.trim() === '')
+    ) {
       this.toastService.show('La dirección de envío es obligatoria', 'error');
       return;
     }
 
-    // 2. Mapeamos la data de la UI a tu CrearPedidoRequest estricto
     const payload: CrearPedidoRequest = {
       catalogo_id: catalogoId,
-      
-      // EL CAMBIO PRINCIPAL: Si está vacío, enviamos `null`
       comprador_nombre: formData.comprador_nombre?.trim() || null,
-      
       comprador_direccion: formData.metodo_entrega === this.metodosEntrega.ENVIO_LOCAL ? formData.comprador_direccion : null,
       comprador_telefono: null,
       metodo_entrega: formData.metodo_entrega,
       envio_a_coordinar: formData.envio_a_coordinar,
       costo_envio: this.calcularCostoEnvioFinal(),
-      
       metodo_pago: formData.metodo_pago,
       estado: formData.estado,
-      estado_pago: EstadoPago.PAGADO, 
-      
+      estado_pago: EstadoPago.PAGADO,
       productos: formData.productos.map(p => ({
         producto_id: p.producto_id,
         presentacion_id: p.presentacion_id,

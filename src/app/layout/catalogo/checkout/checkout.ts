@@ -545,7 +545,7 @@ export class Checkout implements OnInit {
                 'error'
               );
             });
-          }, 600);
+          }, 3000);
         },
         error: (err) => {
           this.isSubmitting.set(false);
