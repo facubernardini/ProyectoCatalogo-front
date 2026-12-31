@@ -5,7 +5,7 @@
         @if (adminStore.catalogo()?.logo_tienda) {
             <img [src]="adminStore.catalogo()?.logo_tienda" 
                  alt="Logo" 
-                 class="size-11 rounded-full object-cover bg-gray-50 border border-gray-100 shrink-0 shadow-sm">
+                 class="size-11 rounded-full object-cover bg-gray-50 border border-gray-100 shrink-0">
         } @else {
             <div class="size-11 rounded-full bg-brand-bg flex items-center justify-center shrink-0 border border-brand-accent/10 text-brand-accent">
                 <app-icon name="shop" classes="size-5 fill-current" />

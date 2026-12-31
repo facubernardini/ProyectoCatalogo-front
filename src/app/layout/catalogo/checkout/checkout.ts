@@ -1,22 +1,63 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, signal, OnInit, computed, viewChild, ElementRef } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  OnInit,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
+import { ResponseAgencyDTO } from 'src/app/core/models/correo-argentino/agencies.model';
 import { RateDTO } from 'src/app/core/models/correo-argentino/rates.model';
+import { CrearPedidoRequest, DetalleEnvioRequest } from 'src/app/core/models/pedido.model';
+import { PedidosServiceBackend } from 'src/app/core/services-backend/pedidos.ServiceBackend';
 import { AdminStoreService } from 'src/app/core/services/admin-store.service';
 import { CorreoArgentinoService } from 'src/app/core/services/correo-argentino.service';
-import { CodigoProvincia, DeliveredType, ProvinciaOption, PROVINCIAS_CORREO_ARG } from 'src/app/shared/enums/correo-argentino.enum';
-import { MetodoEntrega } from 'src/app/shared/enums/metodo-entrega.enum';
-import { CartService } from 'src/app/shared/services/cart.service';
-import { Icon } from 'src/app/shared/components/icon';
-import { PedidosServiceBackend } from 'src/app/core/services-backend/pedidos.ServiceBackend';
 import { ToastService } from 'src/app/core/services/toast.service';
-import { PedidoRealizadoService } from 'src/app/shared/services/pedido-realizado.service';
-import { finalize } from 'rxjs';
-import { CrearPedidoRequest, DetalleEnvioRequest } from 'src/app/core/models/pedido.model';
-import { TipoPlanEnum } from 'src/app/shared/enums/tipo-plan.enum';
+import { Icon } from 'src/app/shared/components/icon';
+import {
+  CodigoProvincia,
+  DeliveredType,
+  ProvinciaOption,
+  PROVINCIAS_CORREO_ARG,
+} from 'src/app/shared/enums/correo-argentino.enum';
 import { MedioPago } from 'src/app/shared/enums/medio-pago.enum';
-import { ResponseAgencyDTO } from 'src/app/core/models/correo-argentino/agencies.model';
+import { MetodoEntrega } from 'src/app/shared/enums/metodo-entrega.enum';
+import { TipoPlanEnum } from 'src/app/shared/enums/tipo-plan.enum';
+import { CartService } from 'src/app/shared/services/cart.service';
+import { PedidoRealizadoService } from 'src/app/shared/services/pedido-realizado.service';
+
+export type CampoCheckout =
+  | 'nombre'
+  | 'apellido'
+  | 'telefono'
+  | 'direccion_local'
+  | 'email'
+  | 'calle'
+  | 'numero'
+  | 'ciudad'
+  | 'provincia'
+  | 'sucursal';
+
+interface CheckoutFormData {
+  email: string;
+  nombre: string;
+  apellido: string;
+  telefono: string;
+  direccion_local: string;
+  calle: string;
+  numero: string;
+  piso: string;
+  depto: string;
+  ciudad: string;
+  provincia: string;
+  codigo_postal: string;
+}
 
 @Component({
   selector: 'app-checkout',
@@ -33,9 +74,12 @@ export class Checkout implements OnInit {
   private pedidosServiceBackend = inject(PedidosServiceBackend);
   private toastService = inject(ToastService);
   private pedidoRealizadoService = inject(PedidoRealizadoService);
+  private platformId = inject(PLATFORM_ID);
 
   catalogo = this.adminStore.catalogo;
   isSubmitting = signal(false);
+  pedidoConfirmado = signal(false);
+  erroresCampos = signal<Partial<Record<CampoCheckout, boolean>>>({});
 
   readonly provincias = PROVINCIAS_CORREO_ARG;
 
@@ -44,25 +88,25 @@ export class Checkout implements OnInit {
 
   tipoEntrega = this.cartService.deliveryMethod;
 
-  datosComprador = {
-    email: 'facubernardini@hotmail.com',
-    nombre: 'Juan',
-    apellido: 'Perez',
-    telefono: '2923531536',
+  datosComprador: CheckoutFormData = {
+    email: '',
+    nombre: '',
+    apellido: '',
+    telefono: '',
     direccion_local: '',
-    calle: 'Chiclana',
-    numero: '1387',
+    calle: '',
+    numero: '',
     piso: '',
     depto: '',
-    ciudad: 'Bahía Blanca',
-    provincia: 'B',
-    codigo_postal: '8000'
+    ciudad: '',
+    provincia: '',
+    codigo_postal: '',
   };
 
   codigoCuponInput = signal('');
   mostrarInputCupon = signal(false);
 
-  // Estado compartido con CartService (sobrevive a la navegación desde el carrito)
+  // Estado compartido con CartService
   dimensionesCotizadas = this.cartService.correoDimensiones;
   tarifasCorreo = this.cartService.correoTarifas;
   tarifaSeleccionada = this.cartService.correoTarifaSeleccionada;
@@ -112,6 +156,18 @@ export class Checkout implements OnInit {
     );
   });
 
+  etiquetaEnvioResumen = computed(() => {
+    const metodo = this.tipoEntrega();
+    if (!metodo) return 'Seleccioná método';
+    if (metodo === MetodoEntrega.RETIRO) return 'Gratis';
+    if (metodo === MetodoEntrega.ENVIO_LOCAL) {
+      if (this.cartService.esEnvioGratis()) return 'Gratis';
+      if (this.cartService.catalogConfig()?.envioACoordinar) return 'A coordinar';
+      return 'Gratis';
+    }
+    return this.tarifaSeleccionada() ? 'Gratis' : 'A calcular';
+  });
+
   ngOnInit() {
     const cat = this.catalogo();
     if (cat) {
@@ -123,7 +179,7 @@ export class Checkout implements OnInit {
       );
     }
 
-    // Caso 1: Ya viene cotizado (y posiblemente con tarifa/sucursal elegida) desde el carrito
+    // Caso 1: Ya viene cotizado desde el carrito
     const cpYaCotizado = this.cpCotizado();
     if (this.tipoEntrega() === MetodoEntrega.ENVIO_CORREO_ARG && cpYaCotizado && this.tarifasCorreo().length > 0) {
       this.datosComprador.codigo_postal = cpYaCotizado;
@@ -157,6 +213,25 @@ export class Checkout implements OnInit {
     }
   }
 
+  limpiarError(campo: CampoCheckout) {
+    if (!this.erroresCampos()[campo]) return;
+    this.erroresCampos.update(prev => {
+      const next = { ...prev };
+      delete next[campo];
+      return next;
+    });
+  }
+
+  onSoloNumerosInput(event: Event, campo: 'telefono' | 'numero') {
+    const input = event.target as HTMLInputElement;
+    const limpio = input.value.replace(/\D/g, '');
+    if (input.value !== limpio) {
+      input.value = limpio;
+    }
+    this.datosComprador[campo] = limpio;
+    this.limpiarError(campo);
+  }
+
   volver() {
     this.router.navigate(['/']);
   }
@@ -164,18 +239,21 @@ export class Checkout implements OnInit {
   seleccionarEntrega(tipo: MetodoEntrega | null) {
     this.errorTarifas.set(null);
     this.errorSucursales.set(null);
+    this.erroresCampos.set({});
     this.cartService.setDeliveryMethod(tipo);
   }
 
   editarCodigoPostal() {
     this.errorTarifas.set(null);
     this.errorSucursales.set(null);
+    this.erroresCampos.set({});
     this.cartService.limpiarCotizacionCorreo();
   }
 
   seleccionarTarifaCorreo(tarifa: RateDTO) {
     this.cartService.selectTarifaCorreo(tarifa);
     this.errorSucursales.set(null);
+    this.erroresCampos.set({});
 
     if (tarifa.deliveredType === DeliveredType.S) {
       if (!this.datosComprador.provincia) {
@@ -195,6 +273,7 @@ export class Checkout implements OnInit {
 
   limpiarTarifaSeleccionada() {
     this.errorSucursales.set(null);
+    this.erroresCampos.set({});
     this.cartService.selectTarifaCorreo(null);
   }
 
@@ -230,7 +309,6 @@ export class Checkout implements OnInit {
 
         const cercanas = this.sucursalesCercanas();
 
-        // Mantiene la sucursal elegida en el carrito si sigue siendo válida para el CP actual
         if (sucursalPrevia) {
           const coincidencia = cercanas.find(s => s.code === sucursalPrevia.code);
           if (coincidencia) {
@@ -239,7 +317,6 @@ export class Checkout implements OnInit {
           }
         }
 
-        // Si hay una sola sucursal exacta para su CP, la preselecciona automáticamente
         this.cartService.selectSucursalCorreo(cercanas.length === 1 ? cercanas[0] : null);
       },
       error: (err) => {
@@ -253,6 +330,7 @@ export class Checkout implements OnInit {
   onSucursalChange(code: string) {
     const encontrada = this.sucursalesDisponibles().find(s => s.code === code) ?? null;
     this.cartService.selectSucursalCorreo(encontrada);
+    this.limpiarError('sucursal');
   }
 
   private normalizarTexto(texto: string): string {
@@ -279,6 +357,10 @@ export class Checkout implements OnInit {
     this.provinciaSearch.set(encontrada ? encontrada.nombre : '');
     this.filtrandoProvincia.set(false);
 
+    if (encontrada) {
+      this.limpiarError('provincia');
+    }
+
     if (!preservarSucursal) {
       this.cartService.setProvinciaCorreo(encontrada ? encontrada.codigo : null);
     }
@@ -289,11 +371,13 @@ export class Checkout implements OnInit {
   }
 
   onProvinciaFocus() {
+    this.limpiarError('provincia');
     this.filtrandoProvincia.set(false);
     this.dropdownProvinciaAbierto.set(true);
   }
 
   onProvinciaInput(valor: string) {
+    this.limpiarError('provincia');
     this.provinciaSearch.set(valor);
     this.filtrandoProvincia.set(true);
     this.dropdownProvinciaAbierto.set(true);
@@ -323,7 +407,6 @@ export class Checkout implements OnInit {
       }
     }
 
-    // Si escribió texto libre sin elegir una opción válida, restaura la última provincia seleccionada
     this.filtrandoProvincia.set(false);
     this.sincronizarTextoProvincia();
   }
@@ -355,7 +438,6 @@ export class Checkout implements OnInit {
 
     this.cotizadorService.actualizarCodigoPostal(cp);
 
-    // Preselecciona automáticamente la provincia inferida del CP cotizado
     const provinciaInferida = this.cotizadorService.inferirProvinciaPorCP(cp);
     if (provinciaInferida) {
       this.establecerProvinciaPorCodigo(provinciaInferida, false);
@@ -444,13 +526,29 @@ export class Checkout implements OnInit {
     const payload = this.construirPayloadPedido(catalogo.id, metodo);
 
     this.pedidosServiceBackend.registrarPedido(payload)
-      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: (response) => {
+          this.pedidoConfirmado.set(true);
           this.cartService.limpiarCarrito(true);
-          this.router.navigate(['/compras', response.id]);
+
+          setTimeout(() => {
+            this.router.navigate(['/compras', response.id]).then((navego) => {
+              if (!navego) {
+                this.toastService.show(
+                  'Tu pedido fue registrado, pero no se pudo abrir el comprobante.',
+                  'error'
+                );
+              }
+            }).catch(() => {
+              this.toastService.show(
+                'Tu pedido fue registrado, pero hubo un error al abrir el comprobante.',
+                'error'
+              );
+            });
+          }, 600);
         },
         error: (err) => {
+          this.isSubmitting.set(false);
           console.error('Error al registrar pedido desde checkout:', err);
           this.toastService.show(
             err.error?.message || err.error?.error || 'Ups! Algo salió mal, volvé a intentarlo',
@@ -477,63 +575,92 @@ export class Checkout implements OnInit {
       return false;
     }
 
-    const { nombre, apellido, telefono, email, direccion_local, calle, numero, ciudad, provincia, codigo_postal } = this.datosComprador;
-
-    if (nombre.trim().length < 2 || apellido.trim().length < 2) {
-      this.toastService.show('Ingresá tu nombre y apellido', 'error');
-      return false;
-    }
-
-    const telLimpio = telefono.replace(/[^0-9]/g, '');
-    if (telLimpio.length < 10) {
-      this.toastService.show('Ingresá un teléfono válido (10 dígitos, sin 0 ni 15)', 'error');
-      return false;
-    }
-
-    // Validación condicional: Envío Local
-    if (metodo === MetodoEntrega.ENVIO_LOCAL && direccion_local.trim().length <= 5) {
-      this.toastService.show('Ingresá la dirección para el envío local', 'error');
-      return false;
-    }
-
-    // Validación condicional: Correo Argentino
     if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
       const tarifa = this.tarifaSeleccionada();
       if (!tarifa || !this.dimensionesCotizadas()) {
         this.toastService.show('Cotizá y elegí una opción de Correo Argentino', 'error');
         return false;
       }
-
-      if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        this.toastService.show('Ingresá un email válido para el seguimiento del envío', 'error');
-        return false;
-      }
-
-      if (tarifa.deliveredType === DeliveredType.D) {
-        if (!calle.trim() || !numero.trim()) {
-          this.toastService.show('Ingresá calle y altura para la entrega a domicilio', 'error');
-          return false;
-        }
-        if (ciudad.trim().length < 2) {
-          this.toastService.show('Ingresá tu localidad o ciudad', 'error');
-          return false;
-        }
-      }
-
-      if (!codigo_postal.trim() || codigo_postal.trim().length < 4) {
+      if (!this.datosComprador.codigo_postal.trim() || this.datosComprador.codigo_postal.trim().length < 4) {
         this.toastService.show('Ingresá un código postal válido', 'error');
         return false;
       }
+    }
+
+    const { nombre, apellido, telefono, email, direccion_local, calle, numero, ciudad, provincia } = this.datosComprador;
+    const errores: Partial<Record<CampoCheckout, boolean>> = {};
+    let primerMensaje: string | null = null;
+    let primerCampoId: string | null = null;
+
+    const registrarError = (campo: CampoCheckout, elementId: string, mensaje: string) => {
+      errores[campo] = true;
+      if (!primerMensaje) {
+        primerMensaje = mensaje;
+        primerCampoId = elementId;
+      }
+    };
+
+    // En orden visual de arriba hacia abajo para hacer scroll al primer faltante
+    if (
+      metodo === MetodoEntrega.ENVIO_CORREO_ARG &&
+      this.tarifaSeleccionada()?.deliveredType === DeliveredType.S &&
+      !this.sucursalSeleccionadaId()
+    ) {
+      registrarError('sucursal', 'sucursalSelect', 'Seleccioná la sucursal de Correo Argentino');
+    }
+
+    if (nombre.trim().length < 2) {
+      registrarError('nombre', 'nombre', 'Ingresá tu nombre');
+    }
+
+    if (apellido.trim().length < 2) {
+      registrarError('apellido', 'apellido', 'Ingresá tu apellido');
+    }
+
+    const telLimpio = telefono.replace(/\D/g, '');
+    if (telLimpio.length !== 10 || telLimpio.startsWith('0')) {
+      registrarError('telefono', 'telefono', 'Ingresá un teléfono válido (10 dígitos, sin 0 ni 15)');
+    }
+
+    if (metodo === MetodoEntrega.ENVIO_LOCAL && direccion_local.trim().length <= 5) {
+      registrarError('direccion_local', 'direccion_local', 'Ingresá la dirección para el envío local');
+    }
+
+    if (metodo === MetodoEntrega.ENVIO_CORREO_ARG) {
+      const tarifa = this.tarifaSeleccionada()!;
+
+      if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        registrarError('email', 'email', 'Ingresá un email válido para el seguimiento del envío');
+      }
+
+      if (tarifa.deliveredType === DeliveredType.D) {
+        if (!calle.trim()) {
+          registrarError('calle', 'calle', 'Ingresá la calle para la entrega a domicilio');
+        }
+        if (!numero.trim()) {
+          registrarError('numero', 'numero', 'Ingresá la altura (número) de tu domicilio');
+        }
+        if (ciudad.trim().length < 2) {
+          registrarError('ciudad', 'ciudad', 'Ingresá tu localidad o ciudad');
+        }
+      }
 
       if (!provincia) {
-        this.toastService.show('Seleccioná tu provincia', 'error');
-        return false;
+        registrarError('provincia', 'provincia', 'Seleccioná tu provincia');
       }
+    }
 
-      if (tarifa.deliveredType === DeliveredType.S && !this.sucursalSeleccionadaId()) {
-        this.toastService.show('Seleccioná la sucursal de Correo Argentino', 'error');
-        return false;
+    this.erroresCampos.set(errores);
+
+    if (primerMensaje) {
+      this.toastService.show(primerMensaje, 'error');
+      if (primerCampoId && isPlatformBrowser(this.platformId)) {
+        document.getElementById(primerCampoId)?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
       }
+      return false;
     }
 
     return true;
@@ -555,7 +682,7 @@ export class Checkout implements OnInit {
       : false;
 
     const nombreCompleto = `${nombre.trim()} ${apellido.trim()}`;
-    const telefonoLimpio = telefono.replace(/[^0-9]/g, '') || null;
+    const telefonoLimpio = telefono.replace(/\D/g, '') || null;
 
     return {
       catalogo_id: Number(catalogoId),

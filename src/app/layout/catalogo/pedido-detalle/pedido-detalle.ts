@@ -88,15 +88,42 @@ export class PedidoDetalle implements OnInit, OnDestroy {
     if (!p) return false;
 
     const fueImportado = !!p.detalle_envio?.importado_el;
+    const tieneTracking = !!p.detalle_envio?.tracking_number;
 
     return (
       fueImportado ||
+      tieneTracking ||
       p.estado_pago === EstadoPago.PAGADO ||
       p.estado === EstadoPedido.EN_PREPARACION ||
       p.estado === EstadoPedido.LISTO_PARA_ENTREGAR ||
       p.estado === EstadoPedido.DESPACHADO ||
       p.estado === EstadoPedido.ENTREGADO
     );
+  });
+
+  mostrarDatosTransferencia = computed(() => {
+    const p = this.pedido();
+    if (!p || !this.esCorreoArg()) return false;
+
+    const estaCanceladoOReembolsado =
+      p.estado === EstadoPedido.CANCELADO ||
+      p.estado_pago === EstadoPago.REEMBOLSADO;
+
+    return !estaCanceladoOReembolsado && !this.pagoConfirmado();
+  });
+
+  tituloPedido = computed(() => {
+    const p = this.pedido();
+    if (!p) return '';
+
+    const estaPendiente =
+      p.estado === EstadoPedido.PENDIENTE &&
+      !this.pagoConfirmado() &&
+      p.estado_pago !== EstadoPago.REEMBOLSADO;
+
+    return estaPendiente
+      ? `Pedido #${p.numero_pedido} registrado`
+      : `Pedido #${p.numero_pedido}`;
   });
 
   constructor() {

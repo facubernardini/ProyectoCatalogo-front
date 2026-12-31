@@ -47,7 +47,7 @@
                                 {{ p.creado_el | date:'dd/MM/yyyy HH:mm' }}
                             </span>
                             <h2 class="text-sm font-semibold uppercase tracking-wider text-black">
-                                Pedido #{{ p.numero_pedido }} registrado
+                                {{ tituloPedido() }}
                             </h2>
                         </div>
 
@@ -203,69 +203,70 @@
                             </section>
 
                             <!-- 3. DATOS PARA TRANSFERIR EL PAGO (CORREO ARGENTINO) -->
-                            @if (esCorreoArg()) {
-                                <section class="p-4 border border-gray-200 bg-white flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                                    <div class="flex flex-col gap-0.5">
-                                        <span class="text-xs font-semibold uppercase tracking-wider text-black">
-                                            Datos para transferir el pago
-                                        </span>
-                                        <p class="text-xs text-gray-600 font-light">
-                                            Transferí <strong class="font-medium text-black">${{ p.total_final | number:'1.0-0' }}</strong> y enviá el comprobante por WhatsApp para despachar tu envío.
-                                        </p>
-                                    </div>
-
-                                    @if (catalogo()?.datos_transferencia; as datos) {
-                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                            @if (datos.alias) {
-                                                <div class="p-2.5 border border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
-                                                    <div class="flex flex-col min-w-0">
-                                                        <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">Alias</span>
-                                                        <span class="text-xs font-medium text-black truncate">{{ datos.alias }}</span>
-                                                    </div>
-                                                    <button type="button"
-                                                            (click)="copiarTexto(datos.alias, 'Alias')"
-                                                            class="text-[10px] font-semibold uppercase tracking-wider text-black underline bg-transparent border-none cursor-pointer shrink-0">
-                                                        Copiar
-                                                    </button>
-                                                </div>
-                                            }
-
-                                            @if (datos.cbu) {
-                                                <div class="p-2.5 border border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
-                                                    <div class="flex flex-col min-w-0">
-                                                        <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">CBU / CVU</span>
-                                                        <span class="text-xs font-medium text-black truncate">{{ datos.cbu }}</span>
-                                                    </div>
-                                                    <button type="button"
-                                                            (click)="copiarTexto(datos.cbu, 'CBU / CVU')"
-                                                            class="text-[10px] font-semibold uppercase tracking-wider text-black underline bg-transparent border-none cursor-pointer shrink-0">
-                                                        Copiar
-                                                    </button>
-                                                </div>
-                                            }
-
-                                            @if (datos.titular) {
-                                                <div class="p-2.5 border border-gray-200 bg-gray-50 flex flex-col">
-                                                    <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">Titular</span>
-                                                    <span class="text-xs font-medium text-black">{{ datos.titular }}</span>
-                                                </div>
-                                            }
-
-                                            @if (datos.banco) {
-                                                <div class="p-2.5 border border-gray-200 bg-gray-50 flex flex-col">
-                                                    <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">Entidad / Banco</span>
-                                                    <span class="text-xs font-medium text-black">{{ datos.banco }}</span>
-                                                </div>
-                                            }
+                            @if (mostrarDatosTransferencia()) {
+                                @if (esCorreoArg()) {
+                                    <section class="p-4 border border-gray-200 bg-white flex flex-col gap-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                                        <div class="flex flex-col gap-0.5">
+                                            <span class="text-xs font-semibold uppercase tracking-wider text-black">
+                                                Datos para transferir el pago
+                                            </span>
+                                            <p class="text-xs text-gray-600 font-light">
+                                                Transferí <strong class="font-medium text-black">${{ p.total_final | number:'1.0-0' }}</strong> y enviá el comprobante por WhatsApp para despachar tu envío.
+                                            </p>
                                         </div>
-                                    } @else {
-                                        <p class="text-xs text-gray-600 font-light">
-                                            Solicitá los datos de transferencia directamente por WhatsApp al enviar tu pedido.
-                                        </p>
-                                    }
-                                </section>
-                            }
 
+                                        @if (catalogo()?.datos_transferencia; as datos) {
+                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                @if (datos.alias) {
+                                                    <div class="p-2.5 border border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
+                                                        <div class="flex flex-col min-w-0">
+                                                            <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">Alias</span>
+                                                            <span class="text-xs font-medium text-black truncate">{{ datos.alias }}</span>
+                                                        </div>
+                                                        <button type="button"
+                                                                (click)="copiarTexto(datos.alias, 'Alias')"
+                                                                class="text-[10px] font-semibold uppercase tracking-wider text-black underline bg-transparent border-none cursor-pointer shrink-0">
+                                                            Copiar
+                                                        </button>
+                                                    </div>
+                                                }
+
+                                                @if (datos.cbu) {
+                                                    <div class="p-2.5 border border-gray-200 bg-gray-50 flex items-center justify-between gap-2">
+                                                        <div class="flex flex-col min-w-0">
+                                                            <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">CBU / CVU</span>
+                                                            <span class="text-xs font-medium text-black truncate">{{ datos.cbu }}</span>
+                                                        </div>
+                                                        <button type="button"
+                                                                (click)="copiarTexto(datos.cbu, 'CBU / CVU')"
+                                                                class="text-[10px] font-semibold uppercase tracking-wider text-black underline bg-transparent border-none cursor-pointer shrink-0">
+                                                            Copiar
+                                                        </button>
+                                                    </div>
+                                                }
+
+                                                @if (datos.titular) {
+                                                    <div class="p-2.5 border border-gray-200 bg-gray-50 flex flex-col">
+                                                        <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">Titular</span>
+                                                        <span class="text-xs font-medium text-black">{{ datos.titular }}</span>
+                                                    </div>
+                                                }
+
+                                                @if (datos.banco) {
+                                                    <div class="p-2.5 border border-gray-200 bg-gray-50 flex flex-col">
+                                                        <span class="text-[10px] font-medium uppercase tracking-wider text-gray-500">Entidad / Banco</span>
+                                                        <span class="text-xs font-medium text-black">{{ datos.banco }}</span>
+                                                    </div>
+                                                }
+                                            </div>
+                                        } @else {
+                                            <p class="text-xs text-gray-600 font-light">
+                                                Solicitá los datos de transferencia directamente por WhatsApp al enviar tu pedido.
+                                            </p>
+                                        }
+                                    </section>
+                                }
+                            }
                         </div>
 
                         <!-- COLUMNA DERECHA (5 COLS): RESUMEN DE LA ORDEN -->
